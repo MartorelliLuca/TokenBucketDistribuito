@@ -2,15 +2,17 @@ package tokenbucket
 
 import (
 	"errors"
+	"sync"
 	"time"
 )
 
 // Bucket rappresenta un contenitore a secchiello per il controllo del tasso di richieste.
 type Bucket struct {
-	Capacity   float64   // Capacità massima del bucket.
-	Tokens     float64   // Numero di token attualmente presenti nel bucket.
-	RefillRate float64   // Tasso di riempimento (token per secondo).
-	LastRefill time.Time // L'ultima volta in cui il bucket è stato riempito.
+	mu         sync.Mutex // Mutex per garantire l'accesso concorrente sicuro al bucket.
+	Capacity   float64    // Capacità massima del bucket.
+	Tokens     float64    // Numero di token attualmente presenti nel bucket.
+	RefillRate float64    // Tasso di riempimento (token per secondo).
+	LastRefill time.Time  // L'ultima volta in cui il bucket è stato riempito.
 }
 
 // Crea un nuovo bucket con la capacità e il tasso di riempimento specificati.
@@ -42,6 +44,7 @@ func (b *Bucket) refill() {
 
 	// Tokens = min(Capacity, Tokens + dt * RefillRate)
 	if elapsed > 0 {
+
 		newTokens := elapsed * b.RefillRate
 
 		b.Tokens += newTokens
@@ -61,6 +64,10 @@ func (b *Bucket) Allow(cost float64) (bool, error) {
 		return false, errors.New("il costo deve essere maggiore di zero")
 	}
 
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	//refill lazy (poi vedo se metterlo periodico)
 	b.refill()
 
 	if b.Tokens < cost {
