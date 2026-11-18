@@ -1,0 +1,24 @@
+/* File di Protocol Buffers (Protobuf) che funge da contratto di comunicazione
+ * tra l'Edge Token Gateway (il client RPC)
+ * e il Token Bucket Manager (il server RPC) tramite il framework gRPC.*/
+
+syntax = "proto3";
+
+package tokenbucket;
+option go_package = "github.com/MartorelliLuca/TokenBucketDistribuito/api/proto";
+
+service TokenBucketService {
+  // Richiesta sincrona per consumare N token per un client
+  rpc ConsumeTokens (ConsumeRequest) returns (ConsumeResponse);
+}
+
+message ConsumeRequest {
+  string client_id = 1;
+  double tokens_requested = 2; // Supporta il costo variabile per le richieste
+}
+
+message ConsumeResponse {
+  bool allowed = 1;
+  double remaining_tokens = 2;
+  int64 retry_after_ms = 3; // Utile se la richiesta viene respinta
+}
