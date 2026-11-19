@@ -5,20 +5,46 @@
 syntax = "proto3";
 
 package tokenbucket;
-option go_package = "github.com/MartorelliLuca/TokenBucketDistribuito/api/proto";
+
+option go_package = "github.com/MartorelliLuca/TokenBucketDistribuito/api/proto;tokenbucketpb";
 
 service TokenBucketService {
-  // Richiesta sincrona per consumare N token per un client
-  rpc ConsumeTokens (ConsumeRequest) returns (ConsumeResponse);
+    // Crea un bucket per un nuovo client.
+    rpc CreateBucket(CreateBucketRequest) returns (CreateBucketResponse);
+
+    // Verifica e consuma i token necessari per una richiesta.
+    rpc ConsumeTokens(ConsumeRequest) returns (ConsumeResponse);
+}
+
+message CreateBucketRequest {
+    string client_id = 1;
+    double capacity = 2;
+    double refill_rate = 3;
+}
+
+message CreateBucketResponse {
+    bool created = 1;
 }
 
 message ConsumeRequest {
-  string client_id = 1;
-  double tokens_requested = 2; // Supporta il costo variabile per le richieste
+    string client_id = 1;
+    double cost = 2;
 }
 
 message ConsumeResponse {
-  bool allowed = 1;
-  double remaining_tokens = 2;
-  int64 retry_after_ms = 3; // Utile se la richiesta viene respinta
+    bool allowed = 1;
+    double remaining_tokens = 2;
+    int64 retry_after_ms = 3;
 }
+
+
+/* Pipeline
+ *
+ * protoc \                                                                       -- 
+ * --proto_path=. \                                                               -- Cerca i file .proto partendo dalla directory corrente.
+ * --go_out=. \                                                                   -- Genera le strutture Go dei messaggi Protobuf.
+ * --go_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \             -- Rimuove il prefisso del modulo dal percorso generato.
+ * --go-grpc_out=. \                                                              -- Genera le interfacce e il codice gRPC.
+ * --go-grpc_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \        -- Applica la stessa regola al codice gRPC.
+ * api/proto/token_bucket.proto
+ */

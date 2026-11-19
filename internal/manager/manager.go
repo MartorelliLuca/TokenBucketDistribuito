@@ -56,3 +56,13 @@ func (m *Manager) getBucket(clientID string) (*tokenbucket.Bucket, error) {
 
 	return bucket, nil
 }
+
+// Permette al Manager di recuperare il bucket del client e delegare al Token Bucket il consumo dei token.
+func (m *Manager) Allow(clientID string, cost float64) (bool, error) {
+	bucket, err := m.getBucket(clientID)
+	if err != nil {
+		return false, err
+	}
+
+	return bucket.Allow(cost)
+}
