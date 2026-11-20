@@ -1,57 +1,36 @@
 
 services:
-
-  gateway:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE: gateway
-    container_name: token-gateway
-    ports:
-      - "8080:8080"
-    environment:
-      MANAGER_ADDR: manager:50051
-    depends_on:
-      - manager
-
   manager:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        SERVICE: manager
+      target: development
+
     container_name: token-manager
+
+    working_dir: /workspace
+
+    command: go run ./cmd/manager
+
     ports:
       - "50051:50051"
+
     environment:
       GRPC_PORT: "50051"
-      AMQP_URL: amqp://guest:guest@rabbitmq:5672/
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
 
-  alerting:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE: alerting
-    container_name: token-alerting
-    environment:
-      AMQP_URL: amqp://guest:guest@rabbitmq:5672/
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
+    volumes:
+      # Codice sorgente: montato direttamente dall'host
+      - .:/workspace
 
-  rabbitmq:
-    image: rabbitmq:4-management
-    container_name: token-rabbitmq
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      # Cache delle dipendenze Go
+      - go-modules:/go/pkg/mod
+
+      # Cache della compilazione Go
+      - go-build-cache:/root/.cache/go-build
+
+    restart: unless-stopped
+
+
+volumes:
+  go-modules:
+  go-build-cache:
