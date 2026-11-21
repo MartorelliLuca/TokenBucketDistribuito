@@ -3,6 +3,7 @@ package manager
 import (
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/tokenbucket"
 )
@@ -57,12 +58,12 @@ func (m *Manager) getBucket(clientID string) (*tokenbucket.Bucket, error) {
 	return bucket, nil
 }
 
-// Permette al Manager di recuperare il bucket del client e delegare al Token Bucket il consumo dei token.
-func (m *Manager) Allow(clientID string, cost float64) (bool, error) {
+// Permette al Manager di recuperare il bucket del client e restituisce anche i token residui e il tempo di attesa.
+func (m *Manager) Consume(clientID string, cost float64) (bool, float64, time.Duration, error) {
 	bucket, err := m.getBucket(clientID)
 	if err != nil {
-		return false, err
+		return false, 0, 0, err
 	}
 
-	return bucket.Allow(cost)
+	return bucket.Consume(cost)
 }

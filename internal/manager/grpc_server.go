@@ -44,7 +44,7 @@ func (s *GRPCServer) ConsumeTokens(
 	req *tokenbucketpb.ConsumeRequest,
 ) (*tokenbucketpb.ConsumeResponse, error) {
 
-	allowed, err := s.manager.Allow(
+	allowed, remaining, retryAfter, err := s.manager.Consume(
 		req.GetClientId(),
 		req.GetCost(),
 	)
@@ -53,7 +53,17 @@ func (s *GRPCServer) ConsumeTokens(
 		return nil, err
 	}
 
+	retryAfterMs := int64(0)
+
+	if retryAfter < 0 {
+		retryAfterMs = -1
+	} else {
+		retryAfterMs = retryAfter.Milliseconds()
+	}
+
 	return &tokenbucketpb.ConsumeResponse{
-		Allowed: allowed,
+		Allowed:         allowed,
+		RemainingTokens: remaining,
+		RetryAfterMs:    retryAfterMs,
 	}, nil
 }

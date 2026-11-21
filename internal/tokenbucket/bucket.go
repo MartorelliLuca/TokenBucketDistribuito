@@ -2,6 +2,7 @@ package tokenbucket
 
 import (
 	"errors"
+	"math"
 	"sync"
 	"time"
 )
@@ -57,24 +58,51 @@ func (b *Bucket) refill() {
 	}
 }
 
-// Verifica se una richiesta con il costo specificato può essere consentita.
-// Se i token disponibili sono sufficienti, li sottrae e restituisce true.
-func (b *Bucket) Allow(cost float64) (bool, error) {
+/* Consume verifica se una richiesta può essere soddisfatta, consuma i token necessari e
+ * restituisce lo stato aggiornato del bucket e il tempo di attesa prima di un eventuale retry.
+ */
+func (b *Bucket) Consume(cost float64) (bool, float64, time.Duration, error) {
 	if cost <= 0 {
-		return false, errors.New("il costo deve essere maggiore di zero")
+		return false, 0, 0, errors.New("il costo deve essere maggiore di zero")
 	}
 
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	//refill lazy (poi vedo se metterlo periodico)
+	//TODO: refill lazy (poi vedo se metterlo periodico)
 	b.refill()
 
+	// Una richiesta più costosa della capacità non potrà mai essere soddisfatta.
+	if cost > b.Capacity {
+		return false, b.Tokens, -1, nil
+	}
+
+	// Se i token disponibili sono insufficienti, calcola il tempo
+	// di attesa necessario per ottenere i token mancanti.
+	// (Verifica se crea troppa latenza e quindi meglio togliere il mutex da quessta operazione)
 	if b.Tokens < cost {
-		return false, nil
+		if b.RefillRate == 0 {
+			return false, b.Tokens, -1, nil
+		}
+
+		missingTokens := cost - b.Tokens
+		waitSeconds := missingTokens / b.RefillRate
+
+		retryAfter := time.Duration(math.Ceil(
+			waitSeconds * float64(time.Second),
+		))
+
+		return false, b.Tokens, retryAfter, nil
 	}
 
 	b.Tokens -= cost
 
-	return true, nil
+	return true, b.Tokens, 0, nil
 }
+
+/*Ho fatto si che il mutex protegge tutta l'operazione:
+1. Refill.
+2. Controllo dei token.
+3. Eventuale consumo.
+4. Lettura dei token residui.
+*/
