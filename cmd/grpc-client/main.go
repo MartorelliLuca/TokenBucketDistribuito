@@ -12,21 +12,20 @@ import (
 )
 
 func main() {
-	// Connessione al Manager tramite gRPC.
-	conn, err := grpc.NewClient(
-		"localhost:50051",
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-	)
+	// Creazione di una connessione gRPC verso il Manager
+	conn, err := grpc.NewClient("localhost:50051", grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		log.Fatalf("Errore nella connessione al Manager: %v", err)
 	}
+	// La connessione verrà chiusa quando termina main
 	defer conn.Close()
 
-	// Creazione del client gRPC generato da Protobuf.
+	// Creazione del client gRPC generato da Protobuf
 	client := tokenbucketpb.NewTokenBucketServiceClient(conn)
 
+	// Creazione di un contesto di 5 sec
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	defer cancel() // Rilascia le risorse associate al context quando termina main
 
 	clientID := "client-123"
 

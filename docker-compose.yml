@@ -7,9 +7,7 @@ services:
       target: development
 
     container_name: token-manager
-
     working_dir: /workspace
-
     command: go run ./cmd/manager
 
     ports:
@@ -19,17 +17,37 @@ services:
       GRPC_PORT: "50051"
 
     volumes:
-      # Codice sorgente: montato direttamente dall'host
       - .:/workspace
-
-      # Cache delle dipendenze Go
       - go-modules:/go/pkg/mod
-
-      # Cache della compilazione Go
       - go-build-cache:/root/.cache/go-build
 
     restart: unless-stopped
 
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+
+    container_name: token-gateway
+    working_dir: /workspace
+    command: go run ./cmd/gateway
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      MANAGER_ADDR: "manager:50051"
+
+    volumes:
+      - .:/workspace
+      - go-modules:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+    depends_on:
+      - manager
+
+    restart: unless-stopped
 
 volumes:
   go-modules:
