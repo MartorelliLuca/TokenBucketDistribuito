@@ -7,6 +7,7 @@ import (
 
 	tokenbucketpb "github.com/MartorelliLuca/TokenBucketDistribuito/api/proto"
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/gateway"
+	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/messaging"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -36,8 +37,26 @@ func main() {
 		client: grpcClient,
 	}
 
+	// Legge la configurazione di RabbitMQ.
+	rabbitMQURL := os.Getenv("RABBITMQ_URL")
+	if rabbitMQURL == "" {
+		log.Fatal("RABBITMQ_URL environment variable is required")
+	}
+
+	queueName := os.Getenv("RABBITMQ_QUEUE")
+	if queueName == "" {
+		queueName = "token_exhausted"
+	}
+
+	// Crea il client RabbitMQ.
+	rabbitClient, err := messaging.NewRabbitMQClient(rabbitMQURL, queueName)
+	if err != nil {
+		log.Fatalf("Error connecting to RabbitMQ: %v", err)
+	}
+	defer rabbitClient.Close()
+
 	// Inizializza il Gateway.
-	gw := gateway.New(consumer)
+	gw := gateway.New(consumer, rabbitClient)
 
 	// Avvia il server HTTP.
 	server := &http.Server{

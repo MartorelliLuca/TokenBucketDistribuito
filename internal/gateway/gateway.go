@@ -6,6 +6,9 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"time"
+
+	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/messaging"
 )
 
 // ConsumeResult contiene il risultato della verifica dei token.
@@ -31,17 +34,30 @@ type TokenConsumer interface {
 	Consume(ctx context.Context, clientID string, cost float64) (ConsumeResult, error)
 }
 
+// EventPublisher definisce l'operazione necessaria
+// per pubblicare eventi di esaurimento dei token.
+type EventPublisher interface {
+	PublishEvent(event messaging.Event) error
+}
+
 // Gateway rappresenta il componente HTTP che utilizza il Manager
 // per autorizzare o rifiutare le richieste dei client.
 type Gateway struct {
-	tokenConsumer TokenConsumer
+	tokenConsumer  TokenConsumer
+	eventPublisher EventPublisher
 }
 
-// New crea una nuova istanza del Gateway.
-func New(tokenConsumer TokenConsumer) *Gateway {
-	return &Gateway{
+// Crea una nuova istanza del Gateway.
+func New(tokenConsumer TokenConsumer, publishers ...EventPublisher) *Gateway {
+	gw := &Gateway{
 		tokenConsumer: tokenConsumer,
 	}
+
+	if len(publishers) > 0 {
+		gw.eventPublisher = publishers[0]
+	}
+
+	return gw
 }
 
 func (g *Gateway) authorize(
@@ -68,6 +84,21 @@ func (g *Gateway) authorize(
 
 	// Il client non dispone di token sufficienti.
 	if !result.Allowed {
+		// Pubblica un evento asincrono per il servizio Alerting.
+		if g.eventPublisher != nil {
+			event := messaging.Event{
+				ClientID:  clientID,
+				EventType: messaging.EventTypeTokenExhausted,
+				Endpoint:  r.URL.Path,
+				Cost:      cost,
+				Timestamp: time.Now(),
+			}
+
+			if err := g.eventPublisher.PublishEvent(event); err != nil {
+				log.Printf("Error publishing token exhaustion event: %v", err)
+			}
+		}
+
 		if result.RetryAfterMs > 0 {
 			retryAfterSeconds := (result.RetryAfterMs + 999) / 1000
 			w.Header().Set("Retry-After", strconv.FormatInt(retryAfterSeconds, 10))

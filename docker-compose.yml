@@ -38,17 +38,42 @@ services:
 
     environment:
       MANAGER_ADDR: "manager:50051"
-
+      RABBITMQ_URL: "amqp://tokenapp:tokenpass@rabbitmq:5672/"
+      RABBITMQ_QUEUE: "token_exhausted"
+      
     volumes:
       - .:/workspace
       - go-modules:/go/pkg/mod
       - go-build-cache:/root/.cache/go-build
 
     depends_on:
-      - manager
+      manager:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
     restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: token-rabbitmq
+    ports:
+      - "5672:5672"                       # Comunicazione tra i nostri servizi Go e RabbitMQ
+      - "15672:15672"                     # Interfaccia di gestione web di RabbitMQ
+    environment:
+      RABBITMQ_DEFAULT_USER: "tokenapp"
+      RABBITMQ_DEFAULT_PASS: "tokenpass"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
 volumes:
   go-modules:
   go-build-cache:
+  rabbitmq-data:

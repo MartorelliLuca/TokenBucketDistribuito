@@ -32,8 +32,8 @@ func main() {
 	// 1. Creazione del bucket.
 	createResponse, err := client.CreateBucket(ctx, &tokenbucketpb.CreateBucketRequest{
 		ClientId:   clientID,
-		Capacity:   10,
-		RefillRate: 2,
+		Capacity:   5,
+		RefillRate: 0,
 	})
 	if err != nil {
 		log.Fatalf("Errore nella creazione del bucket: %v", err)
@@ -44,7 +44,7 @@ func main() {
 	// 2. Consumo dei token.
 	consumeResponse, err := client.ConsumeTokens(ctx, &tokenbucketpb.ConsumeRequest{
 		ClientId: clientID,
-		Cost:     3,
+		Cost:     5,
 	})
 	if err != nil {
 		log.Fatalf("Errore nel consumo dei token: %v", err)
