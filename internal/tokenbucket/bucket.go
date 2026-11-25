@@ -7,6 +7,12 @@ import (
 	"time"
 )
 
+var (
+	ErrInvalidCapacity   = errors.New("Deve essere specificata una capacità positiva")
+	ErrInvalidRefillRate = errors.New("Il tasso di riempimento non può essere negativo")
+	ErrInvalidCost       = errors.New("il costo deve essere maggiore di zero")
+)
+
 // Bucket rappresenta un contenitore a secchiello per il controllo del tasso di richieste.
 type Bucket struct {
 	mu         sync.Mutex // Mutex per garantire l'accesso concorrente sicuro al bucket.
@@ -18,23 +24,23 @@ type Bucket struct {
 
 // Crea un nuovo bucket con la capacità e il tasso di riempimento specificati.
 // Restituisce un errore se i parametri non sono validi.
-func NewBucket(capacity float64, refillRate float64) (*Bucket, error) {
-	if capacity <= 0 {
-		return nil, errors.New("deve essere specificata una capacità positiva")
+func NewBucket(capacity, refillRate float64) (*Bucket, error) {
+	if capacity <= 0 || math.IsNaN(capacity) || math.IsInf(capacity, 0) {
+		return nil, ErrInvalidCapacity
 	}
 
-	if refillRate < 0 {
-		return nil, errors.New("il tasso di riempimento non può essere negativo")
+	if refillRate < 0 || math.IsNaN(refillRate) || math.IsInf(refillRate, 0) {
+		return nil, ErrInvalidRefillRate
 	}
 
-	bucket := &Bucket{
+	now := time.Now()
+
+	return &Bucket{
 		Capacity:   capacity,
-		Tokens:     capacity, // all'inizio il bucket è pieno
+		Tokens:     capacity,
 		RefillRate: refillRate,
-		LastRefill: time.Now(),
-	}
-
-	return bucket, nil
+		LastRefill: now,
+	}, nil
 }
 
 // Riempie il bucket in base al tempo trascorso dall'ultimo riempimento.
@@ -58,46 +64,75 @@ func (b *Bucket) refill() {
 	}
 }
 
-/* Consume verifica se una richiesta può essere soddisfatta, consuma i token necessari e
- * restituisce lo stato aggiornato del bucket e il tempo di attesa prima di un eventuale retry.
- */
-func (b *Bucket) Consume(cost float64) (bool, float64, time.Duration, error) {
-	if cost <= 0 {
-		return false, 0, 0, errors.New("il costo deve essere maggiore di zero")
+// Update modifica capacità e refill rate del bucket.
+// I token già presenti vengono mantenuti, ma non possono superare
+// la nuova capacità.
+func (b *Bucket) Update(capacity, refillRate float64) error {
+	if capacity <= 0 || math.IsNaN(capacity) || math.IsInf(capacity, 0) {
+		return ErrInvalidCapacity
+	}
+
+	if refillRate < 0 || math.IsNaN(refillRate) || math.IsInf(refillRate, 0) {
+		return ErrInvalidRefillRate
 	}
 
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	//TODO: refill lazy (poi vedo se metterlo periodico)
+	// TODO: LAZY Prima aggiorniamo i token usando i vecchi parametri.
 	b.refill()
 
-	// Una richiesta più costosa della capacità non potrà mai essere soddisfatta.
+	b.Capacity = capacity
+	b.RefillRate = refillRate
+
+	// Se la nuova capacità è inferiore ai token attuali,
+	// riportiamo i token al nuovo limite.
+	if b.Tokens > capacity {
+		b.Tokens = capacity
+	}
+
+	return nil
+}
+
+/* Consume verifica se una richiesta può essere soddisfatta, consuma i token necessari e
+ * restituisce lo stato aggiornato del bucket e il tempo di attesa prima di un eventuale retry.
+ */
+func (b *Bucket) Consume(cost float64) (bool, float64, time.Duration, error) {
+	if cost <= 0 || math.IsNaN(cost) || math.IsInf(cost, 0) {
+		return false, 0, 0, ErrInvalidCost
+	}
+
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	// TODO: LAZY Aggiorna i token in base al tempo trascorso.
+	b.refill()
+
+	// Caso 1: il costo supera la capacità massima.
 	if cost > b.Capacity {
 		return false, b.Tokens, -1, nil
 	}
 
-	// Se i token disponibili sono insufficienti, calcola il tempo
-	// di attesa necessario per ottenere i token mancanti.
-	// (Verifica se crea troppa latenza e quindi meglio togliere il mutex da quessta operazione)
-	if b.Tokens < cost {
-		if b.RefillRate == 0 {
-			return false, b.Tokens, -1, nil
-		}
-
-		missingTokens := cost - b.Tokens
-		waitSeconds := missingTokens / b.RefillRate
-
-		retryAfter := time.Duration(math.Ceil(
-			waitSeconds * float64(time.Second),
-		))
-
-		return false, b.Tokens, retryAfter, nil
+	// Caso 2: token sufficienti.
+	if b.Tokens >= cost {
+		b.Tokens -= cost
+		return true, b.Tokens, 0, nil
 	}
 
-	b.Tokens -= cost
+	// Caso 3: token insufficienti.
+	if b.RefillRate == 0 {
+		return false, b.Tokens, -1, nil
+	}
 
-	return true, b.Tokens, 0, nil
+	missingTokens := cost - b.Tokens
+
+	waitSeconds := missingTokens / b.RefillRate
+
+	retryAfter := time.Duration(
+		math.Ceil(waitSeconds * float64(time.Second)),
+	)
+
+	return false, b.Tokens, retryAfter, nil
 }
 
 /*Ho fatto si che il mutex protegge tutta l'operazione:

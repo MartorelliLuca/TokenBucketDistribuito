@@ -8,31 +8,45 @@ import (
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/tokenbucket"
 )
 
-type Manager struct {
-	buckets map[string]*tokenbucket.Bucket
-	mu      sync.Mutex
+var (
+	ErrInvalidClientID = errors.New("il client ID non può essere vuoto")
+	ErrBucketExists    = errors.New("bucket già esistente per questo client")
+	ErrBucketNotFound  = errors.New("bucket non trovato per questo client")
+	ErrBucketDeleting  = errors.New("eliminazione del bucket in corso")
+)
+
+type managedBucket struct {
+	bucket *tokenbucket.Bucket
+	// Protegge l'utilizzo e il ciclo di vita del singolo bucket
+	mu sync.RWMutex
 }
+
+type Manager struct {
+	buckets  map[string]*managedBucket
+	deleting map[string]struct{}
+	// Protegge la mappa dei bucket e la mappa deleting
+	mu sync.RWMutex
+}
+
+// Bucket.mu => Protegge i token, il refill e le operazioni interne al bucket
 
 // Non riceviamo la mappa dall'esterno, per evitare che altri componenti
 // possano modificarla senza utilizzare il Mutex del Manager.
-// Questo comprometterebbe la sicurezza degli accessi concorrenti.
 func NewManager() *Manager {
 	return &Manager{
-		buckets: make(map[string]*tokenbucket.Bucket),
+		buckets:  make(map[string]*managedBucket),
+		deleting: make(map[string]struct{}),
 	}
 }
 
 // Crea un nuovo bucket per un client specifico. Restituisce un errore se il bucket esiste già o se i parametri non sono validi.
-func (m *Manager) CreateBucket(clientID string, capacity float64, refillRate float64) error {
+func (m *Manager) CreateBucket(
+	clientID string,
+	capacity float64,
+	refillRate float64,
+) error {
 	if clientID == "" {
-		return errors.New("Il client ID non può essere vuoto")
-	}
-
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if _, exists := m.buckets[clientID]; exists {
-		return errors.New("bucket esiste già per questo client")
+		return ErrInvalidClientID
 	}
 
 	bucket, err := tokenbucket.NewBucket(capacity, refillRate)
@@ -40,30 +54,96 @@ func (m *Manager) CreateBucket(clientID string, capacity float64, refillRate flo
 		return err
 	}
 
-	m.buckets[clientID] = bucket
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if _, exists := m.buckets[clientID]; exists {
+		return ErrBucketExists
+	}
+
+	m.buckets[clientID] = &managedBucket{
+		bucket: bucket,
+	}
 
 	return nil
 }
 
 // Restituisce il bucket per un client specifico, errore se il bucket non esiste.
-func (m *Manager) getBucket(clientID string) (*tokenbucket.Bucket, error) {
+func (m *Manager) getBucket(clientID string) (*managedBucket, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	bucket, exists := m.buckets[clientID]
 	if !exists {
-		return nil, errors.New("bucket non trovato per questo client")
+		return nil, ErrBucketNotFound
 	}
 
 	return bucket, nil
 }
 
 // Permette al Manager di recuperare il bucket del client e restituisce anche i token residui e il tempo di attesa.
-func (m *Manager) Consume(clientID string, cost float64) (bool, float64, time.Duration, error) {
-	bucket, err := m.getBucket(clientID)
-	if err != nil {
-		return false, 0, 0, err
+func (m *Manager) Consume(
+	clientID string,
+	cost float64,
+) (bool, float64, time.Duration, error) {
+
+	m.mu.RLock()
+
+	entry, exists := m.buckets[clientID]
+	if !exists {
+		m.mu.RUnlock()
+		return false, 0, 0, ErrBucketNotFound
 	}
 
-	return bucket.Consume(cost)
+	// Acquisiamo il lock del bucket mentre la mappa
+	// è ancora protetta.
+	entry.mu.RLock()
+
+	// Ora possiamo rilasciare il lock della mappa:
+	// il bucket non può essere cancellato mentre lo usiamo.
+	m.mu.RUnlock()
+
+	defer entry.mu.RUnlock()
+
+	return entry.bucket.Consume(cost)
+}
+
+func (m *Manager) DeleteBucket(clientID string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	entry, exists := m.buckets[clientID]
+	if !exists {
+		return ErrBucketNotFound
+	}
+
+	// Attende che terminino gli eventuali Consume
+	// già in corso su questo bucket.
+	entry.mu.Lock()
+	defer entry.mu.Unlock()
+
+	delete(m.buckets, clientID)
+
+	return nil
+}
+
+func (m *Manager) UpdateBucket(
+	clientID string,
+	capacity float64,
+	refillRate float64,
+) error {
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	entry, exists := m.buckets[clientID]
+	if !exists {
+		return ErrBucketNotFound
+	}
+
+	// Attende che terminino i consumi in corso.
+	entry.mu.Lock()
+	defer entry.mu.Unlock()
+
+	return entry.bucket.Update(capacity, refillRate)
 }

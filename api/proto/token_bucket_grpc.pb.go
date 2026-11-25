@@ -12,7 +12,6 @@ package tokenbucketpb
 
 import (
 	context "context"
-
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -26,6 +25,8 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	TokenBucketService_CreateBucket_FullMethodName  = "/tokenbucket.TokenBucketService/CreateBucket"
 	TokenBucketService_ConsumeTokens_FullMethodName = "/tokenbucket.TokenBucketService/ConsumeTokens"
+	TokenBucketService_UpdateBucket_FullMethodName  = "/tokenbucket.TokenBucketService/UpdateBucket"
+	TokenBucketService_DeleteBucket_FullMethodName  = "/tokenbucket.TokenBucketService/DeleteBucket"
 )
 
 // TokenBucketServiceClient is the client API for TokenBucketService service.
@@ -36,6 +37,8 @@ type TokenBucketServiceClient interface {
 	CreateBucket(ctx context.Context, in *CreateBucketRequest, opts ...grpc.CallOption) (*CreateBucketResponse, error)
 	// Verifica e consuma i token necessari per una richiesta.
 	ConsumeTokens(ctx context.Context, in *ConsumeRequest, opts ...grpc.CallOption) (*ConsumeResponse, error)
+	UpdateBucket(ctx context.Context, in *UpdateBucketRequest, opts ...grpc.CallOption) (*UpdateBucketResponse, error)
+	DeleteBucket(ctx context.Context, in *DeleteBucketRequest, opts ...grpc.CallOption) (*DeleteBucketResponse, error)
 }
 
 type tokenBucketServiceClient struct {
@@ -66,6 +69,26 @@ func (c *tokenBucketServiceClient) ConsumeTokens(ctx context.Context, in *Consum
 	return out, nil
 }
 
+func (c *tokenBucketServiceClient) UpdateBucket(ctx context.Context, in *UpdateBucketRequest, opts ...grpc.CallOption) (*UpdateBucketResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateBucketResponse)
+	err := c.cc.Invoke(ctx, TokenBucketService_UpdateBucket_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tokenBucketServiceClient) DeleteBucket(ctx context.Context, in *DeleteBucketRequest, opts ...grpc.CallOption) (*DeleteBucketResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteBucketResponse)
+	err := c.cc.Invoke(ctx, TokenBucketService_DeleteBucket_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TokenBucketServiceServer is the server API for TokenBucketService service.
 // All implementations must embed UnimplementedTokenBucketServiceServer
 // for forward compatibility.
@@ -74,6 +97,8 @@ type TokenBucketServiceServer interface {
 	CreateBucket(context.Context, *CreateBucketRequest) (*CreateBucketResponse, error)
 	// Verifica e consuma i token necessari per una richiesta.
 	ConsumeTokens(context.Context, *ConsumeRequest) (*ConsumeResponse, error)
+	UpdateBucket(context.Context, *UpdateBucketRequest) (*UpdateBucketResponse, error)
+	DeleteBucket(context.Context, *DeleteBucketRequest) (*DeleteBucketResponse, error)
 	mustEmbedUnimplementedTokenBucketServiceServer()
 }
 
@@ -89,6 +114,12 @@ func (UnimplementedTokenBucketServiceServer) CreateBucket(context.Context, *Crea
 }
 func (UnimplementedTokenBucketServiceServer) ConsumeTokens(context.Context, *ConsumeRequest) (*ConsumeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConsumeTokens not implemented")
+}
+func (UnimplementedTokenBucketServiceServer) UpdateBucket(context.Context, *UpdateBucketRequest) (*UpdateBucketResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateBucket not implemented")
+}
+func (UnimplementedTokenBucketServiceServer) DeleteBucket(context.Context, *DeleteBucketRequest) (*DeleteBucketResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteBucket not implemented")
 }
 func (UnimplementedTokenBucketServiceServer) mustEmbedUnimplementedTokenBucketServiceServer() {}
 func (UnimplementedTokenBucketServiceServer) testEmbeddedByValue()                            {}
@@ -147,6 +178,42 @@ func _TokenBucketService_ConsumeTokens_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TokenBucketService_UpdateBucket_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateBucketRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TokenBucketServiceServer).UpdateBucket(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TokenBucketService_UpdateBucket_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TokenBucketServiceServer).UpdateBucket(ctx, req.(*UpdateBucketRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TokenBucketService_DeleteBucket_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteBucketRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TokenBucketServiceServer).DeleteBucket(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TokenBucketService_DeleteBucket_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TokenBucketServiceServer).DeleteBucket(ctx, req.(*DeleteBucketRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TokenBucketService_ServiceDesc is the grpc.ServiceDesc for TokenBucketService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -161,6 +228,14 @@ var TokenBucketService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ConsumeTokens",
 			Handler:    _TokenBucketService_ConsumeTokens_Handler,
+		},
+		{
+			MethodName: "UpdateBucket",
+			Handler:    _TokenBucketService_UpdateBucket_Handler,
+		},
+		{
+			MethodName: "DeleteBucket",
+			Handler:    _TokenBucketService_DeleteBucket_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

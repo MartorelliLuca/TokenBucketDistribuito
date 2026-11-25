@@ -241,6 +241,199 @@ func (x *ConsumeResponse) GetRetryAfterMs() int64 {
 	return 0
 }
 
+type UpdateBucketRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	Capacity      float64                `protobuf:"fixed64,2,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	RefillRate    float64                `protobuf:"fixed64,3,opt,name=refill_rate,json=refillRate,proto3" json:"refill_rate,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateBucketRequest) Reset() {
+	*x = UpdateBucketRequest{}
+	mi := &file_api_proto_token_bucket_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateBucketRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateBucketRequest) ProtoMessage() {}
+
+func (x *UpdateBucketRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_token_bucket_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateBucketRequest.ProtoReflect.Descriptor instead.
+func (*UpdateBucketRequest) Descriptor() ([]byte, []int) {
+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UpdateBucketRequest) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *UpdateBucketRequest) GetCapacity() float64 {
+	if x != nil {
+		return x.Capacity
+	}
+	return 0
+}
+
+func (x *UpdateBucketRequest) GetRefillRate() float64 {
+	if x != nil {
+		return x.RefillRate
+	}
+	return 0
+}
+
+type UpdateBucketResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Updated       bool                   `protobuf:"varint,1,opt,name=updated,proto3" json:"updated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateBucketResponse) Reset() {
+	*x = UpdateBucketResponse{}
+	mi := &file_api_proto_token_bucket_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateBucketResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateBucketResponse) ProtoMessage() {}
+
+func (x *UpdateBucketResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_token_bucket_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateBucketResponse.ProtoReflect.Descriptor instead.
+func (*UpdateBucketResponse) Descriptor() ([]byte, []int) {
+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UpdateBucketResponse) GetUpdated() bool {
+	if x != nil {
+		return x.Updated
+	}
+	return false
+}
+
+// Richiesta di eliminazione di un bucket
+type DeleteBucketRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteBucketRequest) Reset() {
+	*x = DeleteBucketRequest{}
+	mi := &file_api_proto_token_bucket_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteBucketRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteBucketRequest) ProtoMessage() {}
+
+func (x *DeleteBucketRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_token_bucket_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteBucketRequest.ProtoReflect.Descriptor instead.
+func (*DeleteBucketRequest) Descriptor() ([]byte, []int) {
+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DeleteBucketRequest) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+type DeleteBucketResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Deleted       bool                   `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteBucketResponse) Reset() {
+	*x = DeleteBucketResponse{}
+	mi := &file_api_proto_token_bucket_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteBucketResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteBucketResponse) ProtoMessage() {}
+
+func (x *DeleteBucketResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_token_bucket_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteBucketResponse.ProtoReflect.Descriptor instead.
+func (*DeleteBucketResponse) Descriptor() ([]byte, []int) {
+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *DeleteBucketResponse) GetDeleted() bool {
+	if x != nil {
+		return x.Deleted
+	}
+	return false
+}
+
 var File_api_proto_token_bucket_proto protoreflect.FileDescriptor
 
 const file_api_proto_token_bucket_proto_rawDesc = "" +
@@ -259,10 +452,23 @@ const file_api_proto_token_bucket_proto_rawDesc = "" +
 	"\x0fConsumeResponse\x12\x18\n" +
 	"\aallowed\x18\x01 \x01(\bR\aallowed\x12)\n" +
 	"\x10remaining_tokens\x18\x02 \x01(\x01R\x0fremainingTokens\x12$\n" +
-	"\x0eretry_after_ms\x18\x03 \x01(\x03R\fretryAfterMs2\xb5\x01\n" +
+	"\x0eretry_after_ms\x18\x03 \x01(\x03R\fretryAfterMs\"o\n" +
+	"\x13UpdateBucketRequest\x12\x1b\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12\x1a\n" +
+	"\bcapacity\x18\x02 \x01(\x01R\bcapacity\x12\x1f\n" +
+	"\vrefill_rate\x18\x03 \x01(\x01R\n" +
+	"refillRate\"0\n" +
+	"\x14UpdateBucketResponse\x12\x18\n" +
+	"\aupdated\x18\x01 \x01(\bR\aupdated\"2\n" +
+	"\x13DeleteBucketRequest\x12\x1b\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\"0\n" +
+	"\x14DeleteBucketResponse\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\bR\adeleted2\xdf\x02\n" +
 	"\x12TokenBucketService\x12S\n" +
 	"\fCreateBucket\x12 .tokenbucket.CreateBucketRequest\x1a!.tokenbucket.CreateBucketResponse\x12J\n" +
-	"\rConsumeTokens\x12\x1b.tokenbucket.ConsumeRequest\x1a\x1c.tokenbucket.ConsumeResponseBJZHgithub.com/MartorelliLuca/TokenBucketDistribuito/api/proto;tokenbucketpbb\x06proto3"
+	"\rConsumeTokens\x12\x1b.tokenbucket.ConsumeRequest\x1a\x1c.tokenbucket.ConsumeResponse\x12S\n" +
+	"\fUpdateBucket\x12 .tokenbucket.UpdateBucketRequest\x1a!.tokenbucket.UpdateBucketResponse\x12S\n" +
+	"\fDeleteBucket\x12 .tokenbucket.DeleteBucketRequest\x1a!.tokenbucket.DeleteBucketResponseBJZHgithub.com/MartorelliLuca/TokenBucketDistribuito/api/proto;tokenbucketpbb\x06proto3"
 
 var (
 	file_api_proto_token_bucket_proto_rawDescOnce sync.Once
@@ -276,20 +482,28 @@ func file_api_proto_token_bucket_proto_rawDescGZIP() []byte {
 	return file_api_proto_token_bucket_proto_rawDescData
 }
 
-var file_api_proto_token_bucket_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_api_proto_token_bucket_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_api_proto_token_bucket_proto_goTypes = []any{
 	(*CreateBucketRequest)(nil),  // 0: tokenbucket.CreateBucketRequest
 	(*CreateBucketResponse)(nil), // 1: tokenbucket.CreateBucketResponse
 	(*ConsumeRequest)(nil),       // 2: tokenbucket.ConsumeRequest
 	(*ConsumeResponse)(nil),      // 3: tokenbucket.ConsumeResponse
+	(*UpdateBucketRequest)(nil),  // 4: tokenbucket.UpdateBucketRequest
+	(*UpdateBucketResponse)(nil), // 5: tokenbucket.UpdateBucketResponse
+	(*DeleteBucketRequest)(nil),  // 6: tokenbucket.DeleteBucketRequest
+	(*DeleteBucketResponse)(nil), // 7: tokenbucket.DeleteBucketResponse
 }
 var file_api_proto_token_bucket_proto_depIdxs = []int32{
 	0, // 0: tokenbucket.TokenBucketService.CreateBucket:input_type -> tokenbucket.CreateBucketRequest
 	2, // 1: tokenbucket.TokenBucketService.ConsumeTokens:input_type -> tokenbucket.ConsumeRequest
-	1, // 2: tokenbucket.TokenBucketService.CreateBucket:output_type -> tokenbucket.CreateBucketResponse
-	3, // 3: tokenbucket.TokenBucketService.ConsumeTokens:output_type -> tokenbucket.ConsumeResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	4, // 2: tokenbucket.TokenBucketService.UpdateBucket:input_type -> tokenbucket.UpdateBucketRequest
+	6, // 3: tokenbucket.TokenBucketService.DeleteBucket:input_type -> tokenbucket.DeleteBucketRequest
+	1, // 4: tokenbucket.TokenBucketService.CreateBucket:output_type -> tokenbucket.CreateBucketResponse
+	3, // 5: tokenbucket.TokenBucketService.ConsumeTokens:output_type -> tokenbucket.ConsumeResponse
+	5, // 6: tokenbucket.TokenBucketService.UpdateBucket:output_type -> tokenbucket.UpdateBucketResponse
+	7, // 7: tokenbucket.TokenBucketService.DeleteBucket:output_type -> tokenbucket.DeleteBucketResponse
+	4, // [4:8] is the sub-list for method output_type
+	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -306,7 +520,7 @@ func file_api_proto_token_bucket_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_token_bucket_proto_rawDesc), len(file_api_proto_token_bucket_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

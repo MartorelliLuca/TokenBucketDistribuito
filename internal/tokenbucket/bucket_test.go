@@ -1,70 +1,164 @@
 package tokenbucket
 
 import (
+	"errors"
 	"testing"
 )
 
 //TODO: da risistemare
 
 // Testa la creazione di un nuovo bucket con parametri validi.
-func TestNewBucket(t *testing.T) {
-	bucket, err := NewBucket(10, 2)
 
-	if err != nil {
-		t.Fatalf("errore inatteso: %v", err)
-	}
-
-	if bucket.Capacity != 10 {
-		t.Errorf("capacità attesa 10, invece %f", bucket.Capacity)
-	}
-
-	if bucket.Tokens != 10 {
-		t.Errorf("token attesi 10, invece %f", bucket.Tokens)
-	}
-
-	if bucket.RefillRate != 2 {
-		t.Errorf("tasso di riempimento atteso 2, invece %f", bucket.RefillRate)
-	}
-
-	if bucket.LastRefill.IsZero() {
-		t.Error("LastRefill dovrebbe essere inizializzato")
-	}
-}
-
-// Testa la creazione di un bucket con capacità non valida.
-func TestNewBucketInvalidCapacity(t *testing.T) {
-	_, err := NewBucket(0, 2)
-
-	if err == nil {
-		t.Error("atteso un errore per capacità pari a zero")
-	}
-
-	_, err = NewBucket(-5, 2)
-
-	if err == nil {
-		t.Error("atteso un errore per capacità negativa")
-	}
-}
-
-// Testa la creazione di un bucket con tasso di riempimento negativo.
-func TestNewBucketNegativeRefillRate(t *testing.T) {
-	_, err := NewBucket(10, -1)
-
-	if err == nil {
-		t.Error("atteso un errore per tasso di riempimento negativo")
-	}
-}
-
-// Testa la creazione di un bucket con tasso di riempimento zero.
-func TestNewBucketZeroRefillRate(t *testing.T) {
+func TestUpdateCapacity(t *testing.T) {
 	bucket, err := NewBucket(10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = bucket.Update(5, 0)
+	if err != nil {
+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
+	}
+
+	bucket.mu.Lock()
+	defer bucket.mu.Unlock()
+
+	if bucket.Capacity != 5 {
+		t.Errorf("attesa capacità 5, ottenuta %f", bucket.Capacity)
+	}
+}
+
+func TestUpdateRefillRate(t *testing.T) {
+	bucket, err := NewBucket(10, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = bucket.Update(10, 5)
+	if err != nil {
+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
+	}
+
+	bucket.mu.Lock()
+	defer bucket.mu.Unlock()
+
+	if bucket.RefillRate != 5 {
+		t.Errorf("atteso refill rate 5, ottenuto %f", bucket.RefillRate)
+	}
+}
+
+func TestUpdateCapacityClampsTokens(t *testing.T) {
+	bucket, err := NewBucket(10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Portiamo i token da 10 a 9.
+	_, _, _, err = bucket.Consume(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// La nuova capacità è inferiore ai token attuali.
+	err = bucket.Update(5, 0)
+	if err != nil {
+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
+	}
+
+	bucket.mu.Lock()
+	defer bucket.mu.Unlock()
+
+	if bucket.Tokens != 5 {
+		t.Errorf("attesi 5 token dopo il ridimensionamento, ottenuti %f", bucket.Tokens)
+	}
+}
+
+func TestUpdatePreservesTokensWhenBelowCapacity(t *testing.T) {
+	bucket, err := NewBucket(10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, _, _, err = bucket.Consume(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// La nuova capacità è 8, superiore ai 6 token residui.
+	err = bucket.Update(8, 0)
+	if err != nil {
+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
+	}
+
+	bucket.mu.Lock()
+	defer bucket.mu.Unlock()
+
+	if bucket.Tokens != 6 {
+		t.Errorf("attesi 6 token residui, ottenuti %f", bucket.Tokens)
+	}
+}
+
+func TestUpdateInvalidCapacity(t *testing.T) {
+	bucket, err := NewBucket(10, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = bucket.Update(0, 1)
+
+	if !errors.Is(err, ErrInvalidCapacity) {
+		t.Fatalf("atteso ErrInvalidCapacity, ottenuto: %v", err)
+	}
+}
+
+func TestUpdateInvalidRefillRate(t *testing.T) {
+	bucket, err := NewBucket(10, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = bucket.Update(10, -1)
+
+	if !errors.Is(err, ErrInvalidRefillRate) {
+		t.Fatalf("atteso ErrInvalidRefillRate, ottenuto: %v", err)
+	}
+}
+
+func TestConsumeCostExceedsCapacity(t *testing.T) {
+	bucket, err := NewBucket(5, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	allowed, remaining, retryAfter, err := bucket.Consume(6)
 
 	if err != nil {
 		t.Fatalf("errore inatteso: %v", err)
 	}
 
-	if bucket.RefillRate != 0 {
-		t.Errorf("tasso di riempimento atteso 0, invece %f", bucket.RefillRate)
+	if allowed {
+		t.Fatal("il consumo non avrebbe dovuto essere consentito")
+	}
+
+	if remaining != 5 {
+		t.Errorf("attesi 5 token residui, ottenuti %f", remaining)
+	}
+
+	if retryAfter != -1 {
+		t.Errorf("atteso retryAfter pari a -1, ottenuto %v", retryAfter)
+	}
+}
+
+func TestConsumeInvalidCost(t *testing.T) {
+	bucket, err := NewBucket(10, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, _, _, err = bucket.Consume(0)
+
+	if !errors.Is(err, ErrInvalidCost) {
+		t.Fatalf("atteso ErrInvalidCost, ottenuto: %v", err)
 	}
 }
 

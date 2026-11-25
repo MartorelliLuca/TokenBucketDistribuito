@@ -67,3 +67,41 @@ func (s *GRPCServer) ConsumeTokens(
 		RetryAfterMs:    retryAfterMs,
 	}, nil
 }
+
+// UpdateBucket aggiorna capacità e refill rate del bucket di un client.
+func (s *GRPCServer) UpdateBucket(
+	ctx context.Context,
+	req *tokenbucketpb.UpdateBucketRequest,
+) (*tokenbucketpb.UpdateBucketResponse, error) {
+
+	err := s.manager.UpdateBucket(
+		req.GetClientId(),
+		req.GetCapacity(),
+		req.GetRefillRate(),
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &tokenbucketpb.UpdateBucketResponse{
+		Updated: true,
+	}, nil
+}
+
+// DeleteBucket elimina il bucket associato a un client.
+func (s *GRPCServer) DeleteBucket(
+	ctx context.Context,
+	req *tokenbucketpb.DeleteBucketRequest,
+) (*tokenbucketpb.DeleteBucketResponse, error) {
+
+	err := s.manager.DeleteBucket(req.GetClientId())
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &tokenbucketpb.DeleteBucketResponse{
+		Deleted: true,
+	}, nil
+}

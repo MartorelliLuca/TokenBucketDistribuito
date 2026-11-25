@@ -14,6 +14,8 @@ service TokenBucketService {
 
     // Verifica e consuma i token necessari per una richiesta.
     rpc ConsumeTokens(ConsumeRequest) returns (ConsumeResponse);
+    rpc UpdateBucket(UpdateBucketRequest) returns (UpdateBucketResponse);
+    rpc DeleteBucket(DeleteBucketRequest) returns (DeleteBucketResponse);
 }
 
 message CreateBucketRequest {
@@ -37,14 +39,34 @@ message ConsumeResponse {
     int64 retry_after_ms = 3;
 }
 
+message UpdateBucketRequest {
+    string client_id = 1;
+    double capacity = 2;
+    double refill_rate = 3;
+}message UpdateBucketResponse {
+  bool updated = 1;
+}
+
+// Richiesta di eliminazione di un bucket
+message DeleteBucketRequest {
+  string client_id = 1;
+}
+
+message DeleteBucketResponse {
+  bool deleted = 1;
+}
+
 
 /* Pipeline
  *
+ * Esegue il compilatore Protobuf per generare il codice Go e gRPC.
+ * 
+ * Usage:
  * protoc \                                                                       -- 
- * --proto_path=. \                                                               -- Cerca i file .proto partendo dalla directory corrente.
- * --go_out=. \                                                                   -- Genera le strutture Go dei messaggi Protobuf.
- * --go_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \             -- Rimuove il prefisso del modulo dal percorso generato.
- * --go-grpc_out=. \                                                              -- Genera le interfacce e il codice gRPC.
- * --go-grpc_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \        -- Applica la stessa regola al codice gRPC.
- * api/proto/token_bucket.proto
+ --proto_path=. \                                                               -- Cerca i file .proto partendo dalla directory corrente.
+ --go_out=. \                                                                   -- Genera le strutture Go dei messaggi Protobuf.
+ --go_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \             -- Rimuove il prefisso del modulo dal percorso generato.
+ --go-grpc_out=. \                                                              -- Genera le interfacce e il codice gRPC.
+ --go-grpc_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \        -- Applica la stessa regola al codice gRPC.
+ api/proto/token_bucket.proto
  */
