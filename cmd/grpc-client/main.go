@@ -44,7 +44,7 @@ func main() {
 	// 2. Consumo dei token.
 	consumeResponse, err := client.ConsumeTokens(ctx, &tokenbucketpb.ConsumeRequest{
 		ClientId: clientID,
-		Cost:     1,
+		Cost:     5,
 	})
 	if err != nil {
 		log.Fatalf("Errore nel consumo dei token: %v", err)

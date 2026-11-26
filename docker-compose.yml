@@ -54,6 +54,34 @@ services:
 
     restart: unless-stopped
 
+  alerting:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+
+    container_name: token-alerting
+    working_dir: /workspace
+    command: go run ./cmd/allerting
+
+    environment:
+      RABBITMQ_URL: "amqp://tokenapp:tokenpass@rabbitmq:5672/"
+      RABBITMQ_QUEUE: "token_exhausted"
+      ALERT_THRESHOLD: "5"
+      ALERT_WINDOW: "1m"
+      ALERT_COOLDOWN: "1m"
+
+    volumes:
+      - .:/workspace
+      - go-modules:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+    restart: unless-stopped
+
   rabbitmq:
     image: rabbitmq:4-management
     container_name: token-rabbitmq

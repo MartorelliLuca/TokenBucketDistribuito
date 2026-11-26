@@ -1,1466 +1,1633 @@
-diff --git a/api/proto/token_bucket.pb.go b/api/proto/token_bucket.pb.go
-index 8bc1280..de170da 100644
---- a/api/proto/token_bucket.pb.go
-+++ b/api/proto/token_bucket.pb.go
-@@ -241,6 +241,199 @@ func (x *ConsumeResponse) GetRetryAfterMs() int64 {
- 	return 0
- }
- 
-+type UpdateBucketRequest struct {
-+	state         protoimpl.MessageState `protogen:"open.v1"`
-+	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-+	Capacity      float64                `protobuf:"fixed64,2,opt,name=capacity,proto3" json:"capacity,omitempty"`
-+	RefillRate    float64                `protobuf:"fixed64,3,opt,name=refill_rate,json=refillRate,proto3" json:"refill_rate,omitempty"`
-+	unknownFields protoimpl.UnknownFields
-+	sizeCache     protoimpl.SizeCache
-+}
+diff --git a/cmd/allerting/main.go b/cmd/allerting/main.go
+index b9fb930..31e6a55 100644
+--- a/cmd/allerting/main.go
++++ b/cmd/allerting/main.go
+@@ -1 +1,104 @@
+-package allerting
++package main
 +
-+func (x *UpdateBucketRequest) Reset() {
-+	*x = UpdateBucketRequest{}
-+	mi := &file_api_proto_token_bucket_proto_msgTypes[4]
-+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-+	ms.StoreMessageInfo(mi)
-+}
++import (
++	"context"
++	"log"
++	"os"
++	"os/signal"
++	"strconv"
++	"syscall"
++	"time"
 +
-+func (x *UpdateBucketRequest) String() string {
-+	return protoimpl.X.MessageStringOf(x)
-+}
++	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/alerting"
++)
 +
-+func (*UpdateBucketRequest) ProtoMessage() {}
-+
-+func (x *UpdateBucketRequest) ProtoReflect() protoreflect.Message {
-+	mi := &file_api_proto_token_bucket_proto_msgTypes[4]
-+	if x != nil {
-+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-+		if ms.LoadMessageInfo() == nil {
-+			ms.StoreMessageInfo(mi)
-+		}
-+		return ms
++func getEnv(key, fallback string) string {
++	value := os.Getenv(key)
++	if value == "" {
++		return fallback
 +	}
-+	return mi.MessageOf(x)
++	return value
 +}
 +
-+// Deprecated: Use UpdateBucketRequest.ProtoReflect.Descriptor instead.
-+func (*UpdateBucketRequest) Descriptor() ([]byte, []int) {
-+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{4}
-+}
-+
-+func (x *UpdateBucketRequest) GetClientId() string {
-+	if x != nil {
-+		return x.ClientId
++func getIntEnv(key string, fallback int) int {
++	value := os.Getenv(key)
++	if value == "" {
++		return fallback
 +	}
-+	return ""
-+}
 +
-+func (x *UpdateBucketRequest) GetCapacity() float64 {
-+	if x != nil {
-+		return x.Capacity
-+	}
-+	return 0
-+}
-+
-+func (x *UpdateBucketRequest) GetRefillRate() float64 {
-+	if x != nil {
-+		return x.RefillRate
-+	}
-+	return 0
-+}
-+
-+type UpdateBucketResponse struct {
-+	state         protoimpl.MessageState `protogen:"open.v1"`
-+	Updated       bool                   `protobuf:"varint,1,opt,name=updated,proto3" json:"updated,omitempty"`
-+	unknownFields protoimpl.UnknownFields
-+	sizeCache     protoimpl.SizeCache
-+}
-+
-+func (x *UpdateBucketResponse) Reset() {
-+	*x = UpdateBucketResponse{}
-+	mi := &file_api_proto_token_bucket_proto_msgTypes[5]
-+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-+	ms.StoreMessageInfo(mi)
-+}
-+
-+func (x *UpdateBucketResponse) String() string {
-+	return protoimpl.X.MessageStringOf(x)
-+}
-+
-+func (*UpdateBucketResponse) ProtoMessage() {}
-+
-+func (x *UpdateBucketResponse) ProtoReflect() protoreflect.Message {
-+	mi := &file_api_proto_token_bucket_proto_msgTypes[5]
-+	if x != nil {
-+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-+		if ms.LoadMessageInfo() == nil {
-+			ms.StoreMessageInfo(mi)
-+		}
-+		return ms
-+	}
-+	return mi.MessageOf(x)
-+}
-+
-+// Deprecated: Use UpdateBucketResponse.ProtoReflect.Descriptor instead.
-+func (*UpdateBucketResponse) Descriptor() ([]byte, []int) {
-+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{5}
-+}
-+
-+func (x *UpdateBucketResponse) GetUpdated() bool {
-+	if x != nil {
-+		return x.Updated
-+	}
-+	return false
-+}
-+
-+// Richiesta di eliminazione di un bucket
-+type DeleteBucketRequest struct {
-+	state         protoimpl.MessageState `protogen:"open.v1"`
-+	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-+	unknownFields protoimpl.UnknownFields
-+	sizeCache     protoimpl.SizeCache
-+}
-+
-+func (x *DeleteBucketRequest) Reset() {
-+	*x = DeleteBucketRequest{}
-+	mi := &file_api_proto_token_bucket_proto_msgTypes[6]
-+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-+	ms.StoreMessageInfo(mi)
-+}
-+
-+func (x *DeleteBucketRequest) String() string {
-+	return protoimpl.X.MessageStringOf(x)
-+}
-+
-+func (*DeleteBucketRequest) ProtoMessage() {}
-+
-+func (x *DeleteBucketRequest) ProtoReflect() protoreflect.Message {
-+	mi := &file_api_proto_token_bucket_proto_msgTypes[6]
-+	if x != nil {
-+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-+		if ms.LoadMessageInfo() == nil {
-+			ms.StoreMessageInfo(mi)
-+		}
-+		return ms
-+	}
-+	return mi.MessageOf(x)
-+}
-+
-+// Deprecated: Use DeleteBucketRequest.ProtoReflect.Descriptor instead.
-+func (*DeleteBucketRequest) Descriptor() ([]byte, []int) {
-+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{6}
-+}
-+
-+func (x *DeleteBucketRequest) GetClientId() string {
-+	if x != nil {
-+		return x.ClientId
-+	}
-+	return ""
-+}
-+
-+type DeleteBucketResponse struct {
-+	state         protoimpl.MessageState `protogen:"open.v1"`
-+	Deleted       bool                   `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
-+	unknownFields protoimpl.UnknownFields
-+	sizeCache     protoimpl.SizeCache
-+}
-+
-+func (x *DeleteBucketResponse) Reset() {
-+	*x = DeleteBucketResponse{}
-+	mi := &file_api_proto_token_bucket_proto_msgTypes[7]
-+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-+	ms.StoreMessageInfo(mi)
-+}
-+
-+func (x *DeleteBucketResponse) String() string {
-+	return protoimpl.X.MessageStringOf(x)
-+}
-+
-+func (*DeleteBucketResponse) ProtoMessage() {}
-+
-+func (x *DeleteBucketResponse) ProtoReflect() protoreflect.Message {
-+	mi := &file_api_proto_token_bucket_proto_msgTypes[7]
-+	if x != nil {
-+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-+		if ms.LoadMessageInfo() == nil {
-+			ms.StoreMessageInfo(mi)
-+		}
-+		return ms
-+	}
-+	return mi.MessageOf(x)
-+}
-+
-+// Deprecated: Use DeleteBucketResponse.ProtoReflect.Descriptor instead.
-+func (*DeleteBucketResponse) Descriptor() ([]byte, []int) {
-+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{7}
-+}
-+
-+func (x *DeleteBucketResponse) GetDeleted() bool {
-+	if x != nil {
-+		return x.Deleted
-+	}
-+	return false
-+}
-+
- var File_api_proto_token_bucket_proto protoreflect.FileDescriptor
- 
- const file_api_proto_token_bucket_proto_rawDesc = "" +
-@@ -259,10 +452,23 @@ const file_api_proto_token_bucket_proto_rawDesc = "" +
- 	"\x0fConsumeResponse\x12\x18\n" +
- 	"\aallowed\x18\x01 \x01(\bR\aallowed\x12)\n" +
- 	"\x10remaining_tokens\x18\x02 \x01(\x01R\x0fremainingTokens\x12$\n" +
--	"\x0eretry_after_ms\x18\x03 \x01(\x03R\fretryAfterMs2\xb5\x01\n" +
-+	"\x0eretry_after_ms\x18\x03 \x01(\x03R\fretryAfterMs\"o\n" +
-+	"\x13UpdateBucketRequest\x12\x1b\n" +
-+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12\x1a\n" +
-+	"\bcapacity\x18\x02 \x01(\x01R\bcapacity\x12\x1f\n" +
-+	"\vrefill_rate\x18\x03 \x01(\x01R\n" +
-+	"refillRate\"0\n" +
-+	"\x14UpdateBucketResponse\x12\x18\n" +
-+	"\aupdated\x18\x01 \x01(\bR\aupdated\"2\n" +
-+	"\x13DeleteBucketRequest\x12\x1b\n" +
-+	"\tclient_id\x18\x01 \x01(\tR\bclientId\"0\n" +
-+	"\x14DeleteBucketResponse\x12\x18\n" +
-+	"\adeleted\x18\x01 \x01(\bR\adeleted2\xdf\x02\n" +
- 	"\x12TokenBucketService\x12S\n" +
- 	"\fCreateBucket\x12 .tokenbucket.CreateBucketRequest\x1a!.tokenbucket.CreateBucketResponse\x12J\n" +
--	"\rConsumeTokens\x12\x1b.tokenbucket.ConsumeRequest\x1a\x1c.tokenbucket.ConsumeResponseBJZHgithub.com/MartorelliLuca/TokenBucketDistribuito/api/proto;tokenbucketpbb\x06proto3"
-+	"\rConsumeTokens\x12\x1b.tokenbucket.ConsumeRequest\x1a\x1c.tokenbucket.ConsumeResponse\x12S\n" +
-+	"\fUpdateBucket\x12 .tokenbucket.UpdateBucketRequest\x1a!.tokenbucket.UpdateBucketResponse\x12S\n" +
-+	"\fDeleteBucket\x12 .tokenbucket.DeleteBucketRequest\x1a!.tokenbucket.DeleteBucketResponseBJZHgithub.com/MartorelliLuca/TokenBucketDistribuito/api/proto;tokenbucketpbb\x06proto3"
- 
- var (
- 	file_api_proto_token_bucket_proto_rawDescOnce sync.Once
-@@ -276,20 +482,28 @@ func file_api_proto_token_bucket_proto_rawDescGZIP() []byte {
- 	return file_api_proto_token_bucket_proto_rawDescData
- }
- 
--var file_api_proto_token_bucket_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
-+var file_api_proto_token_bucket_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
- var file_api_proto_token_bucket_proto_goTypes = []any{
- 	(*CreateBucketRequest)(nil),  // 0: tokenbucket.CreateBucketRequest
- 	(*CreateBucketResponse)(nil), // 1: tokenbucket.CreateBucketResponse
- 	(*ConsumeRequest)(nil),       // 2: tokenbucket.ConsumeRequest
- 	(*ConsumeResponse)(nil),      // 3: tokenbucket.ConsumeResponse
-+	(*UpdateBucketRequest)(nil),  // 4: tokenbucket.UpdateBucketRequest
-+	(*UpdateBucketResponse)(nil), // 5: tokenbucket.UpdateBucketResponse
-+	(*DeleteBucketRequest)(nil),  // 6: tokenbucket.DeleteBucketRequest
-+	(*DeleteBucketResponse)(nil), // 7: tokenbucket.DeleteBucketResponse
- }
- var file_api_proto_token_bucket_proto_depIdxs = []int32{
- 	0, // 0: tokenbucket.TokenBucketService.CreateBucket:input_type -> tokenbucket.CreateBucketRequest
- 	2, // 1: tokenbucket.TokenBucketService.ConsumeTokens:input_type -> tokenbucket.ConsumeRequest
--	1, // 2: tokenbucket.TokenBucketService.CreateBucket:output_type -> tokenbucket.CreateBucketResponse
--	3, // 3: tokenbucket.TokenBucketService.ConsumeTokens:output_type -> tokenbucket.ConsumeResponse
--	2, // [2:4] is the sub-list for method output_type
--	0, // [0:2] is the sub-list for method input_type
-+	4, // 2: tokenbucket.TokenBucketService.UpdateBucket:input_type -> tokenbucket.UpdateBucketRequest
-+	6, // 3: tokenbucket.TokenBucketService.DeleteBucket:input_type -> tokenbucket.DeleteBucketRequest
-+	1, // 4: tokenbucket.TokenBucketService.CreateBucket:output_type -> tokenbucket.CreateBucketResponse
-+	3, // 5: tokenbucket.TokenBucketService.ConsumeTokens:output_type -> tokenbucket.ConsumeResponse
-+	5, // 6: tokenbucket.TokenBucketService.UpdateBucket:output_type -> tokenbucket.UpdateBucketResponse
-+	7, // 7: tokenbucket.TokenBucketService.DeleteBucket:output_type -> tokenbucket.DeleteBucketResponse
-+	4, // [4:8] is the sub-list for method output_type
-+	0, // [0:4] is the sub-list for method input_type
- 	0, // [0:0] is the sub-list for extension type_name
- 	0, // [0:0] is the sub-list for extension extendee
- 	0, // [0:0] is the sub-list for field type_name
-@@ -306,7 +520,7 @@ func file_api_proto_token_bucket_proto_init() {
- 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
- 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_token_bucket_proto_rawDesc), len(file_api_proto_token_bucket_proto_rawDesc)),
- 			NumEnums:      0,
--			NumMessages:   4,
-+			NumMessages:   8,
- 			NumExtensions: 0,
- 			NumServices:   1,
- 		},
-diff --git a/api/proto/token_bucket.proto b/api/proto/token_bucket.proto
-index 93bcfc0..42d26e1 100644
---- a/api/proto/token_bucket.proto
-+++ b/api/proto/token_bucket.proto
-@@ -14,6 +14,8 @@ service TokenBucketService {
- 
-     // Verifica e consuma i token necessari per una richiesta.
-     rpc ConsumeTokens(ConsumeRequest) returns (ConsumeResponse);
-+    rpc UpdateBucket(UpdateBucketRequest) returns (UpdateBucketResponse);
-+    rpc DeleteBucket(DeleteBucketRequest) returns (DeleteBucketResponse);
- }
- 
- message CreateBucketRequest {
-@@ -37,14 +39,34 @@ message ConsumeResponse {
-     int64 retry_after_ms = 3;
- }
- 
-+message UpdateBucketRequest {
-+    string client_id = 1;
-+    double capacity = 2;
-+    double refill_rate = 3;
-+}message UpdateBucketResponse {
-+  bool updated = 1;
-+}
-+
-+// Richiesta di eliminazione di un bucket
-+message DeleteBucketRequest {
-+  string client_id = 1;
-+}
-+
-+message DeleteBucketResponse {
-+  bool deleted = 1;
-+}
-+
- 
- /* Pipeline
-  *
-+ * Esegue il compilatore Protobuf per generare il codice Go e gRPC.
-+ * 
-+ * Usage:
-  * protoc \                                                                       -- 
-- * --proto_path=. \                                                               -- Cerca i file .proto partendo dalla directory corrente.
-- * --go_out=. \                                                                   -- Genera le strutture Go dei messaggi Protobuf.
-- * --go_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \             -- Rimuove il prefisso del modulo dal percorso generato.
-- * --go-grpc_out=. \                                                              -- Genera le interfacce e il codice gRPC.
-- * --go-grpc_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \        -- Applica la stessa regola al codice gRPC.
-- * api/proto/token_bucket.proto
-+ --proto_path=. \                                                               -- Cerca i file .proto partendo dalla directory corrente.
-+ --go_out=. \                                                                   -- Genera le strutture Go dei messaggi Protobuf.
-+ --go_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \             -- Rimuove il prefisso del modulo dal percorso generato.
-+ --go-grpc_out=. \                                                              -- Genera le interfacce e il codice gRPC.
-+ --go-grpc_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \        -- Applica la stessa regola al codice gRPC.
-+ api/proto/token_bucket.proto
-  */
-\ No newline at end of file
-diff --git a/api/proto/token_bucket_grpc.pb.go b/api/proto/token_bucket_grpc.pb.go
-index f463a89..69fdbc6 100644
---- a/api/proto/token_bucket_grpc.pb.go
-+++ b/api/proto/token_bucket_grpc.pb.go
-@@ -12,7 +12,6 @@ package tokenbucketpb
- 
- import (
- 	context "context"
--
- 	grpc "google.golang.org/grpc"
- 	codes "google.golang.org/grpc/codes"
- 	status "google.golang.org/grpc/status"
-@@ -26,6 +25,8 @@ const _ = grpc.SupportPackageIsVersion9
- const (
- 	TokenBucketService_CreateBucket_FullMethodName  = "/tokenbucket.TokenBucketService/CreateBucket"
- 	TokenBucketService_ConsumeTokens_FullMethodName = "/tokenbucket.TokenBucketService/ConsumeTokens"
-+	TokenBucketService_UpdateBucket_FullMethodName  = "/tokenbucket.TokenBucketService/UpdateBucket"
-+	TokenBucketService_DeleteBucket_FullMethodName  = "/tokenbucket.TokenBucketService/DeleteBucket"
- )
- 
- // TokenBucketServiceClient is the client API for TokenBucketService service.
-@@ -36,6 +37,8 @@ type TokenBucketServiceClient interface {
- 	CreateBucket(ctx context.Context, in *CreateBucketRequest, opts ...grpc.CallOption) (*CreateBucketResponse, error)
- 	// Verifica e consuma i token necessari per una richiesta.
- 	ConsumeTokens(ctx context.Context, in *ConsumeRequest, opts ...grpc.CallOption) (*ConsumeResponse, error)
-+	UpdateBucket(ctx context.Context, in *UpdateBucketRequest, opts ...grpc.CallOption) (*UpdateBucketResponse, error)
-+	DeleteBucket(ctx context.Context, in *DeleteBucketRequest, opts ...grpc.CallOption) (*DeleteBucketResponse, error)
- }
- 
- type tokenBucketServiceClient struct {
-@@ -66,6 +69,26 @@ func (c *tokenBucketServiceClient) ConsumeTokens(ctx context.Context, in *Consum
- 	return out, nil
- }
- 
-+func (c *tokenBucketServiceClient) UpdateBucket(ctx context.Context, in *UpdateBucketRequest, opts ...grpc.CallOption) (*UpdateBucketResponse, error) {
-+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-+	out := new(UpdateBucketResponse)
-+	err := c.cc.Invoke(ctx, TokenBucketService_UpdateBucket_FullMethodName, in, out, cOpts...)
++	parsed, err := strconv.Atoi(value)
 +	if err != nil {
-+		return nil, err
++		log.Fatalf("Invalid value for %s: %v", key, err)
 +	}
-+	return out, nil
++
++	return parsed
 +}
 +
-+func (c *tokenBucketServiceClient) DeleteBucket(ctx context.Context, in *DeleteBucketRequest, opts ...grpc.CallOption) (*DeleteBucketResponse, error) {
-+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-+	out := new(DeleteBucketResponse)
-+	err := c.cc.Invoke(ctx, TokenBucketService_DeleteBucket_FullMethodName, in, out, cOpts...)
++func getDurationEnv(key, fallback string) time.Duration {
++	value := getEnv(key, fallback)
++
++	duration, err := time.ParseDuration(value)
 +	if err != nil {
-+		return nil, err
++		log.Fatalf("Invalid duration for %s: %v", key, err)
 +	}
-+	return out, nil
++
++	return duration
 +}
 +
- // TokenBucketServiceServer is the server API for TokenBucketService service.
- // All implementations must embed UnimplementedTokenBucketServiceServer
- // for forward compatibility.
-@@ -74,6 +97,8 @@ type TokenBucketServiceServer interface {
- 	CreateBucket(context.Context, *CreateBucketRequest) (*CreateBucketResponse, error)
- 	// Verifica e consuma i token necessari per una richiesta.
- 	ConsumeTokens(context.Context, *ConsumeRequest) (*ConsumeResponse, error)
-+	UpdateBucket(context.Context, *UpdateBucketRequest) (*UpdateBucketResponse, error)
-+	DeleteBucket(context.Context, *DeleteBucketRequest) (*DeleteBucketResponse, error)
- 	mustEmbedUnimplementedTokenBucketServiceServer()
- }
- 
-@@ -90,6 +115,12 @@ func (UnimplementedTokenBucketServiceServer) CreateBucket(context.Context, *Crea
- func (UnimplementedTokenBucketServiceServer) ConsumeTokens(context.Context, *ConsumeRequest) (*ConsumeResponse, error) {
- 	return nil, status.Error(codes.Unimplemented, "method ConsumeTokens not implemented")
- }
-+func (UnimplementedTokenBucketServiceServer) UpdateBucket(context.Context, *UpdateBucketRequest) (*UpdateBucketResponse, error) {
-+	return nil, status.Error(codes.Unimplemented, "method UpdateBucket not implemented")
-+}
-+func (UnimplementedTokenBucketServiceServer) DeleteBucket(context.Context, *DeleteBucketRequest) (*DeleteBucketResponse, error) {
-+	return nil, status.Error(codes.Unimplemented, "method DeleteBucket not implemented")
-+}
- func (UnimplementedTokenBucketServiceServer) mustEmbedUnimplementedTokenBucketServiceServer() {}
- func (UnimplementedTokenBucketServiceServer) testEmbeddedByValue()                            {}
- 
-@@ -147,6 +178,42 @@ func _TokenBucketService_ConsumeTokens_Handler(srv interface{}, ctx context.Cont
- 	return interceptor(ctx, in, info, handler)
- }
- 
-+func _TokenBucketService_UpdateBucket_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-+	in := new(UpdateBucketRequest)
-+	if err := dec(in); err != nil {
-+		return nil, err
-+	}
-+	if interceptor == nil {
-+		return srv.(TokenBucketServiceServer).UpdateBucket(ctx, in)
-+	}
-+	info := &grpc.UnaryServerInfo{
-+		Server:     srv,
-+		FullMethod: TokenBucketService_UpdateBucket_FullMethodName,
-+	}
-+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-+		return srv.(TokenBucketServiceServer).UpdateBucket(ctx, req.(*UpdateBucketRequest))
-+	}
-+	return interceptor(ctx, in, info, handler)
-+}
++func main() {
++	rabbitMQURL := getEnv(
++		"RABBITMQ_URL",
++		"amqp://tokenapp:tokenpass@localhost:5672/",
++	)
 +
-+func _TokenBucketService_DeleteBucket_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-+	in := new(DeleteBucketRequest)
-+	if err := dec(in); err != nil {
-+		return nil, err
-+	}
-+	if interceptor == nil {
-+		return srv.(TokenBucketServiceServer).DeleteBucket(ctx, in)
-+	}
-+	info := &grpc.UnaryServerInfo{
-+		Server:     srv,
-+		FullMethod: TokenBucketService_DeleteBucket_FullMethodName,
-+	}
-+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-+		return srv.(TokenBucketServiceServer).DeleteBucket(ctx, req.(*DeleteBucketRequest))
-+	}
-+	return interceptor(ctx, in, info, handler)
-+}
++	queueName := getEnv("RABBITMQ_QUEUE", "token_exhausted")
 +
- // TokenBucketService_ServiceDesc is the grpc.ServiceDesc for TokenBucketService service.
- // It's only intended for direct use with grpc.RegisterService,
- // and not to be introspected or modified (even as a copy)
-@@ -162,6 +229,14 @@ var TokenBucketService_ServiceDesc = grpc.ServiceDesc{
- 			MethodName: "ConsumeTokens",
- 			Handler:    _TokenBucketService_ConsumeTokens_Handler,
- 		},
-+		{
-+			MethodName: "UpdateBucket",
-+			Handler:    _TokenBucketService_UpdateBucket_Handler,
-+		},
-+		{
-+			MethodName: "DeleteBucket",
-+			Handler:    _TokenBucketService_DeleteBucket_Handler,
-+		},
- 	},
- 	Streams:  []grpc.StreamDesc{},
- 	Metadata: "api/proto/token_bucket.proto",
++	threshold := getIntEnv("ALERT_THRESHOLD", 5)
++	window := getDurationEnv("ALERT_WINDOW", "1m")
++	cooldown := getDurationEnv("ALERT_COOLDOWN", "1m")
++
++	service, err := alerting.NewAlertService(
++		threshold,
++		window,
++		cooldown,
++	)
++	if err != nil {
++		log.Fatalf("Creating alert service: %v", err)
++	}
++
++	consumer, err := alerting.NewRabbitMQConsumer(
++		rabbitMQURL,
++		queueName,
++		service,
++	)
++	if err != nil {
++		log.Fatalf("Creating RabbitMQ consumer: %v", err)
++	}
++	defer func() {
++		if err := consumer.Close(); err != nil {
++			log.Printf("Closing RabbitMQ consumer: %v", err)
++		}
++	}()
++
++	ctx, stop := signal.NotifyContext(
++		context.Background(),
++		os.Interrupt,
++		syscall.SIGTERM,
++	)
++	defer stop()
++
++	log.Printf("Alert Service started")
++	log.Printf("Consuming queue: %s", queueName)
++	log.Printf(
++		"Alert configuration: threshold=%d, window=%s, cooldown=%s",
++		threshold,
++		window,
++		cooldown,
++	)
++
++	if err := consumer.Start(ctx); err != nil {
++		log.Fatalf("RabbitMQ consumer stopped: %v", err)
++	}
++
++	log.Println("Alert Service stopped")
++}
 diff --git a/cmd/grpc-client/main.go b/cmd/grpc-client/main.go
-index 8a369c1..fcbb9c7 100644
+index fcbb9c7..8a369c1 100644
 --- a/cmd/grpc-client/main.go
 +++ b/cmd/grpc-client/main.go
 @@ -44,7 +44,7 @@ func main() {
  	// 2. Consumo dei token.
  	consumeResponse, err := client.ConsumeTokens(ctx, &tokenbucketpb.ConsumeRequest{
  		ClientId: clientID,
--		Cost:     5,
-+		Cost:     1,
+-		Cost:     1,
++		Cost:     5,
  	})
  	if err != nil {
  		log.Fatalf("Errore nel consumo dei token: %v", err)
-diff --git a/internal/manager/grpc_server.go b/internal/manager/grpc_server.go
-index a2a5fa4..d452253 100644
---- a/internal/manager/grpc_server.go
-+++ b/internal/manager/grpc_server.go
-@@ -67,3 +67,41 @@ func (s *GRPCServer) ConsumeTokens(
- 		RetryAfterMs:    retryAfterMs,
- 	}, nil
- }
-+
-+// UpdateBucket aggiorna capacità e refill rate del bucket di un client.
-+func (s *GRPCServer) UpdateBucket(
-+	ctx context.Context,
-+	req *tokenbucketpb.UpdateBucketRequest,
-+) (*tokenbucketpb.UpdateBucketResponse, error) {
-+
-+	err := s.manager.UpdateBucket(
-+		req.GetClientId(),
-+		req.GetCapacity(),
-+		req.GetRefillRate(),
-+	)
-+
-+	if err != nil {
-+		return nil, err
-+	}
-+
-+	return &tokenbucketpb.UpdateBucketResponse{
-+		Updated: true,
-+	}, nil
-+}
-+
-+// DeleteBucket elimina il bucket associato a un client.
-+func (s *GRPCServer) DeleteBucket(
-+	ctx context.Context,
-+	req *tokenbucketpb.DeleteBucketRequest,
-+) (*tokenbucketpb.DeleteBucketResponse, error) {
-+
-+	err := s.manager.DeleteBucket(req.GetClientId())
-+
-+	if err != nil {
-+		return nil, err
-+	}
-+
-+	return &tokenbucketpb.DeleteBucketResponse{
-+		Deleted: true,
-+	}, nil
-+}
-diff --git a/internal/manager/manager.go b/internal/manager/manager.go
-index 0865e2b..edf93fb 100644
---- a/internal/manager/manager.go
-+++ b/internal/manager/manager.go
-@@ -8,62 +8,142 @@ import (
- 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/tokenbucket"
- )
+diff --git a/diff.txt b/diff.txt
+index d0ed3bd..e69de29 100644
+--- a/diff.txt
++++ b/diff.txt
+@@ -1,1466 +0,0 @@
+-diff --git a/api/proto/token_bucket.pb.go b/api/proto/token_bucket.pb.go
+-index 8bc1280..de170da 100644
+---- a/api/proto/token_bucket.pb.go
+-+++ b/api/proto/token_bucket.pb.go
+-@@ -241,6 +241,199 @@ func (x *ConsumeResponse) GetRetryAfterMs() int64 {
+- 	return 0
+- }
+- 
+-+type UpdateBucketRequest struct {
+-+	state         protoimpl.MessageState `protogen:"open.v1"`
+-+	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+-+	Capacity      float64                `protobuf:"fixed64,2,opt,name=capacity,proto3" json:"capacity,omitempty"`
+-+	RefillRate    float64                `protobuf:"fixed64,3,opt,name=refill_rate,json=refillRate,proto3" json:"refill_rate,omitempty"`
+-+	unknownFields protoimpl.UnknownFields
+-+	sizeCache     protoimpl.SizeCache
+-+}
+-+
+-+func (x *UpdateBucketRequest) Reset() {
+-+	*x = UpdateBucketRequest{}
+-+	mi := &file_api_proto_token_bucket_proto_msgTypes[4]
+-+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+-+	ms.StoreMessageInfo(mi)
+-+}
+-+
+-+func (x *UpdateBucketRequest) String() string {
+-+	return protoimpl.X.MessageStringOf(x)
+-+}
+-+
+-+func (*UpdateBucketRequest) ProtoMessage() {}
+-+
+-+func (x *UpdateBucketRequest) ProtoReflect() protoreflect.Message {
+-+	mi := &file_api_proto_token_bucket_proto_msgTypes[4]
+-+	if x != nil {
+-+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+-+		if ms.LoadMessageInfo() == nil {
+-+			ms.StoreMessageInfo(mi)
+-+		}
+-+		return ms
+-+	}
+-+	return mi.MessageOf(x)
+-+}
+-+
+-+// Deprecated: Use UpdateBucketRequest.ProtoReflect.Descriptor instead.
+-+func (*UpdateBucketRequest) Descriptor() ([]byte, []int) {
+-+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{4}
+-+}
+-+
+-+func (x *UpdateBucketRequest) GetClientId() string {
+-+	if x != nil {
+-+		return x.ClientId
+-+	}
+-+	return ""
+-+}
+-+
+-+func (x *UpdateBucketRequest) GetCapacity() float64 {
+-+	if x != nil {
+-+		return x.Capacity
+-+	}
+-+	return 0
+-+}
+-+
+-+func (x *UpdateBucketRequest) GetRefillRate() float64 {
+-+	if x != nil {
+-+		return x.RefillRate
+-+	}
+-+	return 0
+-+}
+-+
+-+type UpdateBucketResponse struct {
+-+	state         protoimpl.MessageState `protogen:"open.v1"`
+-+	Updated       bool                   `protobuf:"varint,1,opt,name=updated,proto3" json:"updated,omitempty"`
+-+	unknownFields protoimpl.UnknownFields
+-+	sizeCache     protoimpl.SizeCache
+-+}
+-+
+-+func (x *UpdateBucketResponse) Reset() {
+-+	*x = UpdateBucketResponse{}
+-+	mi := &file_api_proto_token_bucket_proto_msgTypes[5]
+-+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+-+	ms.StoreMessageInfo(mi)
+-+}
+-+
+-+func (x *UpdateBucketResponse) String() string {
+-+	return protoimpl.X.MessageStringOf(x)
+-+}
+-+
+-+func (*UpdateBucketResponse) ProtoMessage() {}
+-+
+-+func (x *UpdateBucketResponse) ProtoReflect() protoreflect.Message {
+-+	mi := &file_api_proto_token_bucket_proto_msgTypes[5]
+-+	if x != nil {
+-+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+-+		if ms.LoadMessageInfo() == nil {
+-+			ms.StoreMessageInfo(mi)
+-+		}
+-+		return ms
+-+	}
+-+	return mi.MessageOf(x)
+-+}
+-+
+-+// Deprecated: Use UpdateBucketResponse.ProtoReflect.Descriptor instead.
+-+func (*UpdateBucketResponse) Descriptor() ([]byte, []int) {
+-+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{5}
+-+}
+-+
+-+func (x *UpdateBucketResponse) GetUpdated() bool {
+-+	if x != nil {
+-+		return x.Updated
+-+	}
+-+	return false
+-+}
+-+
+-+// Richiesta di eliminazione di un bucket
+-+type DeleteBucketRequest struct {
+-+	state         protoimpl.MessageState `protogen:"open.v1"`
+-+	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+-+	unknownFields protoimpl.UnknownFields
+-+	sizeCache     protoimpl.SizeCache
+-+}
+-+
+-+func (x *DeleteBucketRequest) Reset() {
+-+	*x = DeleteBucketRequest{}
+-+	mi := &file_api_proto_token_bucket_proto_msgTypes[6]
+-+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+-+	ms.StoreMessageInfo(mi)
+-+}
+-+
+-+func (x *DeleteBucketRequest) String() string {
+-+	return protoimpl.X.MessageStringOf(x)
+-+}
+-+
+-+func (*DeleteBucketRequest) ProtoMessage() {}
+-+
+-+func (x *DeleteBucketRequest) ProtoReflect() protoreflect.Message {
+-+	mi := &file_api_proto_token_bucket_proto_msgTypes[6]
+-+	if x != nil {
+-+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+-+		if ms.LoadMessageInfo() == nil {
+-+			ms.StoreMessageInfo(mi)
+-+		}
+-+		return ms
+-+	}
+-+	return mi.MessageOf(x)
+-+}
+-+
+-+// Deprecated: Use DeleteBucketRequest.ProtoReflect.Descriptor instead.
+-+func (*DeleteBucketRequest) Descriptor() ([]byte, []int) {
+-+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{6}
+-+}
+-+
+-+func (x *DeleteBucketRequest) GetClientId() string {
+-+	if x != nil {
+-+		return x.ClientId
+-+	}
+-+	return ""
+-+}
+-+
+-+type DeleteBucketResponse struct {
+-+	state         protoimpl.MessageState `protogen:"open.v1"`
+-+	Deleted       bool                   `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+-+	unknownFields protoimpl.UnknownFields
+-+	sizeCache     protoimpl.SizeCache
+-+}
+-+
+-+func (x *DeleteBucketResponse) Reset() {
+-+	*x = DeleteBucketResponse{}
+-+	mi := &file_api_proto_token_bucket_proto_msgTypes[7]
+-+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+-+	ms.StoreMessageInfo(mi)
+-+}
+-+
+-+func (x *DeleteBucketResponse) String() string {
+-+	return protoimpl.X.MessageStringOf(x)
+-+}
+-+
+-+func (*DeleteBucketResponse) ProtoMessage() {}
+-+
+-+func (x *DeleteBucketResponse) ProtoReflect() protoreflect.Message {
+-+	mi := &file_api_proto_token_bucket_proto_msgTypes[7]
+-+	if x != nil {
+-+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+-+		if ms.LoadMessageInfo() == nil {
+-+			ms.StoreMessageInfo(mi)
+-+		}
+-+		return ms
+-+	}
+-+	return mi.MessageOf(x)
+-+}
+-+
+-+// Deprecated: Use DeleteBucketResponse.ProtoReflect.Descriptor instead.
+-+func (*DeleteBucketResponse) Descriptor() ([]byte, []int) {
+-+	return file_api_proto_token_bucket_proto_rawDescGZIP(), []int{7}
+-+}
+-+
+-+func (x *DeleteBucketResponse) GetDeleted() bool {
+-+	if x != nil {
+-+		return x.Deleted
+-+	}
+-+	return false
+-+}
+-+
+- var File_api_proto_token_bucket_proto protoreflect.FileDescriptor
+- 
+- const file_api_proto_token_bucket_proto_rawDesc = "" +
+-@@ -259,10 +452,23 @@ const file_api_proto_token_bucket_proto_rawDesc = "" +
+- 	"\x0fConsumeResponse\x12\x18\n" +
+- 	"\aallowed\x18\x01 \x01(\bR\aallowed\x12)\n" +
+- 	"\x10remaining_tokens\x18\x02 \x01(\x01R\x0fremainingTokens\x12$\n" +
+--	"\x0eretry_after_ms\x18\x03 \x01(\x03R\fretryAfterMs2\xb5\x01\n" +
+-+	"\x0eretry_after_ms\x18\x03 \x01(\x03R\fretryAfterMs\"o\n" +
+-+	"\x13UpdateBucketRequest\x12\x1b\n" +
+-+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12\x1a\n" +
+-+	"\bcapacity\x18\x02 \x01(\x01R\bcapacity\x12\x1f\n" +
+-+	"\vrefill_rate\x18\x03 \x01(\x01R\n" +
+-+	"refillRate\"0\n" +
+-+	"\x14UpdateBucketResponse\x12\x18\n" +
+-+	"\aupdated\x18\x01 \x01(\bR\aupdated\"2\n" +
+-+	"\x13DeleteBucketRequest\x12\x1b\n" +
+-+	"\tclient_id\x18\x01 \x01(\tR\bclientId\"0\n" +
+-+	"\x14DeleteBucketResponse\x12\x18\n" +
+-+	"\adeleted\x18\x01 \x01(\bR\adeleted2\xdf\x02\n" +
+- 	"\x12TokenBucketService\x12S\n" +
+- 	"\fCreateBucket\x12 .tokenbucket.CreateBucketRequest\x1a!.tokenbucket.CreateBucketResponse\x12J\n" +
+--	"\rConsumeTokens\x12\x1b.tokenbucket.ConsumeRequest\x1a\x1c.tokenbucket.ConsumeResponseBJZHgithub.com/MartorelliLuca/TokenBucketDistribuito/api/proto;tokenbucketpbb\x06proto3"
+-+	"\rConsumeTokens\x12\x1b.tokenbucket.ConsumeRequest\x1a\x1c.tokenbucket.ConsumeResponse\x12S\n" +
+-+	"\fUpdateBucket\x12 .tokenbucket.UpdateBucketRequest\x1a!.tokenbucket.UpdateBucketResponse\x12S\n" +
+-+	"\fDeleteBucket\x12 .tokenbucket.DeleteBucketRequest\x1a!.tokenbucket.DeleteBucketResponseBJZHgithub.com/MartorelliLuca/TokenBucketDistribuito/api/proto;tokenbucketpbb\x06proto3"
+- 
+- var (
+- 	file_api_proto_token_bucket_proto_rawDescOnce sync.Once
+-@@ -276,20 +482,28 @@ func file_api_proto_token_bucket_proto_rawDescGZIP() []byte {
+- 	return file_api_proto_token_bucket_proto_rawDescData
+- }
+- 
+--var file_api_proto_token_bucket_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+-+var file_api_proto_token_bucket_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+- var file_api_proto_token_bucket_proto_goTypes = []any{
+- 	(*CreateBucketRequest)(nil),  // 0: tokenbucket.CreateBucketRequest
+- 	(*CreateBucketResponse)(nil), // 1: tokenbucket.CreateBucketResponse
+- 	(*ConsumeRequest)(nil),       // 2: tokenbucket.ConsumeRequest
+- 	(*ConsumeResponse)(nil),      // 3: tokenbucket.ConsumeResponse
+-+	(*UpdateBucketRequest)(nil),  // 4: tokenbucket.UpdateBucketRequest
+-+	(*UpdateBucketResponse)(nil), // 5: tokenbucket.UpdateBucketResponse
+-+	(*DeleteBucketRequest)(nil),  // 6: tokenbucket.DeleteBucketRequest
+-+	(*DeleteBucketResponse)(nil), // 7: tokenbucket.DeleteBucketResponse
+- }
+- var file_api_proto_token_bucket_proto_depIdxs = []int32{
+- 	0, // 0: tokenbucket.TokenBucketService.CreateBucket:input_type -> tokenbucket.CreateBucketRequest
+- 	2, // 1: tokenbucket.TokenBucketService.ConsumeTokens:input_type -> tokenbucket.ConsumeRequest
+--	1, // 2: tokenbucket.TokenBucketService.CreateBucket:output_type -> tokenbucket.CreateBucketResponse
+--	3, // 3: tokenbucket.TokenBucketService.ConsumeTokens:output_type -> tokenbucket.ConsumeResponse
+--	2, // [2:4] is the sub-list for method output_type
+--	0, // [0:2] is the sub-list for method input_type
+-+	4, // 2: tokenbucket.TokenBucketService.UpdateBucket:input_type -> tokenbucket.UpdateBucketRequest
+-+	6, // 3: tokenbucket.TokenBucketService.DeleteBucket:input_type -> tokenbucket.DeleteBucketRequest
+-+	1, // 4: tokenbucket.TokenBucketService.CreateBucket:output_type -> tokenbucket.CreateBucketResponse
+-+	3, // 5: tokenbucket.TokenBucketService.ConsumeTokens:output_type -> tokenbucket.ConsumeResponse
+-+	5, // 6: tokenbucket.TokenBucketService.UpdateBucket:output_type -> tokenbucket.UpdateBucketResponse
+-+	7, // 7: tokenbucket.TokenBucketService.DeleteBucket:output_type -> tokenbucket.DeleteBucketResponse
+-+	4, // [4:8] is the sub-list for method output_type
+-+	0, // [0:4] is the sub-list for method input_type
+- 	0, // [0:0] is the sub-list for extension type_name
+- 	0, // [0:0] is the sub-list for extension extendee
+- 	0, // [0:0] is the sub-list for field type_name
+-@@ -306,7 +520,7 @@ func file_api_proto_token_bucket_proto_init() {
+- 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
+- 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_token_bucket_proto_rawDesc), len(file_api_proto_token_bucket_proto_rawDesc)),
+- 			NumEnums:      0,
+--			NumMessages:   4,
+-+			NumMessages:   8,
+- 			NumExtensions: 0,
+- 			NumServices:   1,
+- 		},
+-diff --git a/api/proto/token_bucket.proto b/api/proto/token_bucket.proto
+-index 93bcfc0..42d26e1 100644
+---- a/api/proto/token_bucket.proto
+-+++ b/api/proto/token_bucket.proto
+-@@ -14,6 +14,8 @@ service TokenBucketService {
+- 
+-     // Verifica e consuma i token necessari per una richiesta.
+-     rpc ConsumeTokens(ConsumeRequest) returns (ConsumeResponse);
+-+    rpc UpdateBucket(UpdateBucketRequest) returns (UpdateBucketResponse);
+-+    rpc DeleteBucket(DeleteBucketRequest) returns (DeleteBucketResponse);
+- }
+- 
+- message CreateBucketRequest {
+-@@ -37,14 +39,34 @@ message ConsumeResponse {
+-     int64 retry_after_ms = 3;
+- }
+- 
+-+message UpdateBucketRequest {
+-+    string client_id = 1;
+-+    double capacity = 2;
+-+    double refill_rate = 3;
+-+}message UpdateBucketResponse {
+-+  bool updated = 1;
+-+}
+-+
+-+// Richiesta di eliminazione di un bucket
+-+message DeleteBucketRequest {
+-+  string client_id = 1;
+-+}
+-+
+-+message DeleteBucketResponse {
+-+  bool deleted = 1;
+-+}
+-+
+- 
+- /* Pipeline
+-  *
+-+ * Esegue il compilatore Protobuf per generare il codice Go e gRPC.
+-+ * 
+-+ * Usage:
+-  * protoc \                                                                       -- 
+-- * --proto_path=. \                                                               -- Cerca i file .proto partendo dalla directory corrente.
+-- * --go_out=. \                                                                   -- Genera le strutture Go dei messaggi Protobuf.
+-- * --go_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \             -- Rimuove il prefisso del modulo dal percorso generato.
+-- * --go-grpc_out=. \                                                              -- Genera le interfacce e il codice gRPC.
+-- * --go-grpc_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \        -- Applica la stessa regola al codice gRPC.
+-- * api/proto/token_bucket.proto
+-+ --proto_path=. \                                                               -- Cerca i file .proto partendo dalla directory corrente.
+-+ --go_out=. \                                                                   -- Genera le strutture Go dei messaggi Protobuf.
+-+ --go_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \             -- Rimuove il prefisso del modulo dal percorso generato.
+-+ --go-grpc_out=. \                                                              -- Genera le interfacce e il codice gRPC.
+-+ --go-grpc_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \        -- Applica la stessa regola al codice gRPC.
+-+ api/proto/token_bucket.proto
+-  */
+-\ No newline at end of file
+-diff --git a/api/proto/token_bucket_grpc.pb.go b/api/proto/token_bucket_grpc.pb.go
+-index f463a89..69fdbc6 100644
+---- a/api/proto/token_bucket_grpc.pb.go
+-+++ b/api/proto/token_bucket_grpc.pb.go
+-@@ -12,7 +12,6 @@ package tokenbucketpb
+- 
+- import (
+- 	context "context"
+--
+- 	grpc "google.golang.org/grpc"
+- 	codes "google.golang.org/grpc/codes"
+- 	status "google.golang.org/grpc/status"
+-@@ -26,6 +25,8 @@ const _ = grpc.SupportPackageIsVersion9
+- const (
+- 	TokenBucketService_CreateBucket_FullMethodName  = "/tokenbucket.TokenBucketService/CreateBucket"
+- 	TokenBucketService_ConsumeTokens_FullMethodName = "/tokenbucket.TokenBucketService/ConsumeTokens"
+-+	TokenBucketService_UpdateBucket_FullMethodName  = "/tokenbucket.TokenBucketService/UpdateBucket"
+-+	TokenBucketService_DeleteBucket_FullMethodName  = "/tokenbucket.TokenBucketService/DeleteBucket"
+- )
+- 
+- // TokenBucketServiceClient is the client API for TokenBucketService service.
+-@@ -36,6 +37,8 @@ type TokenBucketServiceClient interface {
+- 	CreateBucket(ctx context.Context, in *CreateBucketRequest, opts ...grpc.CallOption) (*CreateBucketResponse, error)
+- 	// Verifica e consuma i token necessari per una richiesta.
+- 	ConsumeTokens(ctx context.Context, in *ConsumeRequest, opts ...grpc.CallOption) (*ConsumeResponse, error)
+-+	UpdateBucket(ctx context.Context, in *UpdateBucketRequest, opts ...grpc.CallOption) (*UpdateBucketResponse, error)
+-+	DeleteBucket(ctx context.Context, in *DeleteBucketRequest, opts ...grpc.CallOption) (*DeleteBucketResponse, error)
+- }
+- 
+- type tokenBucketServiceClient struct {
+-@@ -66,6 +69,26 @@ func (c *tokenBucketServiceClient) ConsumeTokens(ctx context.Context, in *Consum
+- 	return out, nil
+- }
+- 
+-+func (c *tokenBucketServiceClient) UpdateBucket(ctx context.Context, in *UpdateBucketRequest, opts ...grpc.CallOption) (*UpdateBucketResponse, error) {
+-+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+-+	out := new(UpdateBucketResponse)
+-+	err := c.cc.Invoke(ctx, TokenBucketService_UpdateBucket_FullMethodName, in, out, cOpts...)
+-+	if err != nil {
+-+		return nil, err
+-+	}
+-+	return out, nil
+-+}
+-+
+-+func (c *tokenBucketServiceClient) DeleteBucket(ctx context.Context, in *DeleteBucketRequest, opts ...grpc.CallOption) (*DeleteBucketResponse, error) {
+-+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+-+	out := new(DeleteBucketResponse)
+-+	err := c.cc.Invoke(ctx, TokenBucketService_DeleteBucket_FullMethodName, in, out, cOpts...)
+-+	if err != nil {
+-+		return nil, err
+-+	}
+-+	return out, nil
+-+}
+-+
+- // TokenBucketServiceServer is the server API for TokenBucketService service.
+- // All implementations must embed UnimplementedTokenBucketServiceServer
+- // for forward compatibility.
+-@@ -74,6 +97,8 @@ type TokenBucketServiceServer interface {
+- 	CreateBucket(context.Context, *CreateBucketRequest) (*CreateBucketResponse, error)
+- 	// Verifica e consuma i token necessari per una richiesta.
+- 	ConsumeTokens(context.Context, *ConsumeRequest) (*ConsumeResponse, error)
+-+	UpdateBucket(context.Context, *UpdateBucketRequest) (*UpdateBucketResponse, error)
+-+	DeleteBucket(context.Context, *DeleteBucketRequest) (*DeleteBucketResponse, error)
+- 	mustEmbedUnimplementedTokenBucketServiceServer()
+- }
+- 
+-@@ -90,6 +115,12 @@ func (UnimplementedTokenBucketServiceServer) CreateBucket(context.Context, *Crea
+- func (UnimplementedTokenBucketServiceServer) ConsumeTokens(context.Context, *ConsumeRequest) (*ConsumeResponse, error) {
+- 	return nil, status.Error(codes.Unimplemented, "method ConsumeTokens not implemented")
+- }
+-+func (UnimplementedTokenBucketServiceServer) UpdateBucket(context.Context, *UpdateBucketRequest) (*UpdateBucketResponse, error) {
+-+	return nil, status.Error(codes.Unimplemented, "method UpdateBucket not implemented")
+-+}
+-+func (UnimplementedTokenBucketServiceServer) DeleteBucket(context.Context, *DeleteBucketRequest) (*DeleteBucketResponse, error) {
+-+	return nil, status.Error(codes.Unimplemented, "method DeleteBucket not implemented")
+-+}
+- func (UnimplementedTokenBucketServiceServer) mustEmbedUnimplementedTokenBucketServiceServer() {}
+- func (UnimplementedTokenBucketServiceServer) testEmbeddedByValue()                            {}
+- 
+-@@ -147,6 +178,42 @@ func _TokenBucketService_ConsumeTokens_Handler(srv interface{}, ctx context.Cont
+- 	return interceptor(ctx, in, info, handler)
+- }
+- 
+-+func _TokenBucketService_UpdateBucket_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+-+	in := new(UpdateBucketRequest)
+-+	if err := dec(in); err != nil {
+-+		return nil, err
+-+	}
+-+	if interceptor == nil {
+-+		return srv.(TokenBucketServiceServer).UpdateBucket(ctx, in)
+-+	}
+-+	info := &grpc.UnaryServerInfo{
+-+		Server:     srv,
+-+		FullMethod: TokenBucketService_UpdateBucket_FullMethodName,
+-+	}
+-+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+-+		return srv.(TokenBucketServiceServer).UpdateBucket(ctx, req.(*UpdateBucketRequest))
+-+	}
+-+	return interceptor(ctx, in, info, handler)
+-+}
+-+
+-+func _TokenBucketService_DeleteBucket_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+-+	in := new(DeleteBucketRequest)
+-+	if err := dec(in); err != nil {
+-+		return nil, err
+-+	}
+-+	if interceptor == nil {
+-+		return srv.(TokenBucketServiceServer).DeleteBucket(ctx, in)
+-+	}
+-+	info := &grpc.UnaryServerInfo{
+-+		Server:     srv,
+-+		FullMethod: TokenBucketService_DeleteBucket_FullMethodName,
+-+	}
+-+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+-+		return srv.(TokenBucketServiceServer).DeleteBucket(ctx, req.(*DeleteBucketRequest))
+-+	}
+-+	return interceptor(ctx, in, info, handler)
+-+}
+-+
+- // TokenBucketService_ServiceDesc is the grpc.ServiceDesc for TokenBucketService service.
+- // It's only intended for direct use with grpc.RegisterService,
+- // and not to be introspected or modified (even as a copy)
+-@@ -162,6 +229,14 @@ var TokenBucketService_ServiceDesc = grpc.ServiceDesc{
+- 			MethodName: "ConsumeTokens",
+- 			Handler:    _TokenBucketService_ConsumeTokens_Handler,
+- 		},
+-+		{
+-+			MethodName: "UpdateBucket",
+-+			Handler:    _TokenBucketService_UpdateBucket_Handler,
+-+		},
+-+		{
+-+			MethodName: "DeleteBucket",
+-+			Handler:    _TokenBucketService_DeleteBucket_Handler,
+-+		},
+- 	},
+- 	Streams:  []grpc.StreamDesc{},
+- 	Metadata: "api/proto/token_bucket.proto",
+-diff --git a/cmd/grpc-client/main.go b/cmd/grpc-client/main.go
+-index 8a369c1..fcbb9c7 100644
+---- a/cmd/grpc-client/main.go
+-+++ b/cmd/grpc-client/main.go
+-@@ -44,7 +44,7 @@ func main() {
+- 	// 2. Consumo dei token.
+- 	consumeResponse, err := client.ConsumeTokens(ctx, &tokenbucketpb.ConsumeRequest{
+- 		ClientId: clientID,
+--		Cost:     5,
+-+		Cost:     1,
+- 	})
+- 	if err != nil {
+- 		log.Fatalf("Errore nel consumo dei token: %v", err)
+-diff --git a/internal/manager/grpc_server.go b/internal/manager/grpc_server.go
+-index a2a5fa4..d452253 100644
+---- a/internal/manager/grpc_server.go
+-+++ b/internal/manager/grpc_server.go
+-@@ -67,3 +67,41 @@ func (s *GRPCServer) ConsumeTokens(
+- 		RetryAfterMs:    retryAfterMs,
+- 	}, nil
+- }
+-+
+-+// UpdateBucket aggiorna capacità e refill rate del bucket di un client.
+-+func (s *GRPCServer) UpdateBucket(
+-+	ctx context.Context,
+-+	req *tokenbucketpb.UpdateBucketRequest,
+-+) (*tokenbucketpb.UpdateBucketResponse, error) {
+-+
+-+	err := s.manager.UpdateBucket(
+-+		req.GetClientId(),
+-+		req.GetCapacity(),
+-+		req.GetRefillRate(),
+-+	)
+-+
+-+	if err != nil {
+-+		return nil, err
+-+	}
+-+
+-+	return &tokenbucketpb.UpdateBucketResponse{
+-+		Updated: true,
+-+	}, nil
+-+}
+-+
+-+// DeleteBucket elimina il bucket associato a un client.
+-+func (s *GRPCServer) DeleteBucket(
+-+	ctx context.Context,
+-+	req *tokenbucketpb.DeleteBucketRequest,
+-+) (*tokenbucketpb.DeleteBucketResponse, error) {
+-+
+-+	err := s.manager.DeleteBucket(req.GetClientId())
+-+
+-+	if err != nil {
+-+		return nil, err
+-+	}
+-+
+-+	return &tokenbucketpb.DeleteBucketResponse{
+-+		Deleted: true,
+-+	}, nil
+-+}
+-diff --git a/internal/manager/manager.go b/internal/manager/manager.go
+-index 0865e2b..edf93fb 100644
+---- a/internal/manager/manager.go
+-+++ b/internal/manager/manager.go
+-@@ -8,62 +8,142 @@ import (
+- 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/tokenbucket"
+- )
+- 
+-+var (
+-+	ErrInvalidClientID = errors.New("il client ID non può essere vuoto")
+-+	ErrBucketExists    = errors.New("bucket già esistente per questo client")
+-+	ErrBucketNotFound  = errors.New("bucket non trovato per questo client")
+-+	ErrBucketDeleting  = errors.New("eliminazione del bucket in corso")
+-+)
+-+
+-+type managedBucket struct {
+-+	bucket *tokenbucket.Bucket
+-+	// Protegge l'utilizzo e il ciclo di vita del singolo bucket
+-+	mu sync.RWMutex
+-+}
+-+
+- type Manager struct {
+--	buckets map[string]*tokenbucket.Bucket
+--	mu      sync.Mutex
+-+	buckets  map[string]*managedBucket
+-+	deleting map[string]struct{}
+-+	// Protegge la mappa dei bucket e la mappa deleting
+-+	mu sync.RWMutex
+- }
+- 
+-+// Bucket.mu => Protegge i token, il refill e le operazioni interne al bucket
+-+
+- // Non riceviamo la mappa dall'esterno, per evitare che altri componenti
+- // possano modificarla senza utilizzare il Mutex del Manager.
+--// Questo comprometterebbe la sicurezza degli accessi concorrenti.
+- func NewManager() *Manager {
+- 	return &Manager{
+--		buckets: make(map[string]*tokenbucket.Bucket),
+-+		buckets:  make(map[string]*managedBucket),
+-+		deleting: make(map[string]struct{}),
+- 	}
+- }
+- 
+- // Crea un nuovo bucket per un client specifico. Restituisce un errore se il bucket esiste già o se i parametri non sono validi.
+--func (m *Manager) CreateBucket(clientID string, capacity float64, refillRate float64) error {
+-+func (m *Manager) CreateBucket(
+-+	clientID string,
+-+	capacity float64,
+-+	refillRate float64,
+-+) error {
+- 	if clientID == "" {
+--		return errors.New("Il client ID non può essere vuoto")
+-+		return ErrInvalidClientID
+-+	}
+-+
+-+	bucket, err := tokenbucket.NewBucket(capacity, refillRate)
+-+	if err != nil {
+-+		return err
+- 	}
+- 
+- 	m.mu.Lock()
+- 	defer m.mu.Unlock()
+- 
+- 	if _, exists := m.buckets[clientID]; exists {
+--		return errors.New("bucket esiste già per questo client")
+-+		return ErrBucketExists
+- 	}
+- 
+--	bucket, err := tokenbucket.NewBucket(capacity, refillRate)
+--	if err != nil {
+--		return err
+-+	m.buckets[clientID] = &managedBucket{
+-+		bucket: bucket,
+- 	}
+- 
+--	m.buckets[clientID] = bucket
+--
+- 	return nil
+- }
+- 
+- // Restituisce il bucket per un client specifico, errore se il bucket non esiste.
+--func (m *Manager) getBucket(clientID string) (*tokenbucket.Bucket, error) {
+-+func (m *Manager) getBucket(clientID string) (*managedBucket, error) {
+- 	m.mu.Lock()
+- 	defer m.mu.Unlock()
+- 
+- 	bucket, exists := m.buckets[clientID]
+- 	if !exists {
+--		return nil, errors.New("bucket non trovato per questo client")
+-+		return nil, ErrBucketNotFound
+- 	}
+- 
+- 	return bucket, nil
+- }
+- 
+- // Permette al Manager di recuperare il bucket del client e restituisce anche i token residui e il tempo di attesa.
+--func (m *Manager) Consume(clientID string, cost float64) (bool, float64, time.Duration, error) {
+--	bucket, err := m.getBucket(clientID)
+--	if err != nil {
+--		return false, 0, 0, err
+-+func (m *Manager) Consume(
+-+	clientID string,
+-+	cost float64,
+-+) (bool, float64, time.Duration, error) {
+-+
+-+	m.mu.RLock()
+-+
+-+	entry, exists := m.buckets[clientID]
+-+	if !exists {
+-+		m.mu.RUnlock()
+-+		return false, 0, 0, ErrBucketNotFound
+-+	}
+-+
+-+	// Acquisiamo il lock del bucket mentre la mappa
+-+	// è ancora protetta.
+-+	entry.mu.RLock()
+-+
+-+	// Ora possiamo rilasciare il lock della mappa:
+-+	// il bucket non può essere cancellato mentre lo usiamo.
+-+	m.mu.RUnlock()
+-+
+-+	defer entry.mu.RUnlock()
+-+
+-+	return entry.bucket.Consume(cost)
+-+}
+-+
+-+func (m *Manager) DeleteBucket(clientID string) error {
+-+	m.mu.Lock()
+-+	defer m.mu.Unlock()
+-+
+-+	entry, exists := m.buckets[clientID]
+-+	if !exists {
+-+		return ErrBucketNotFound
+- 	}
+- 
+--	return bucket.Consume(cost)
+-+	// Attende che terminino gli eventuali Consume
+-+	// già in corso su questo bucket.
+-+	entry.mu.Lock()
+-+	defer entry.mu.Unlock()
+-+
+-+	delete(m.buckets, clientID)
+-+
+-+	return nil
+-+}
+-+
+-+func (m *Manager) UpdateBucket(
+-+	clientID string,
+-+	capacity float64,
+-+	refillRate float64,
+-+) error {
+-+
+-+	m.mu.Lock()
+-+	defer m.mu.Unlock()
+-+
+-+	entry, exists := m.buckets[clientID]
+-+	if !exists {
+-+		return ErrBucketNotFound
+-+	}
+-+
+-+	// Attende che terminino i consumi in corso.
+-+	entry.mu.Lock()
+-+	defer entry.mu.Unlock()
+-+
+-+	return entry.bucket.Update(capacity, refillRate)
+- }
+-diff --git a/internal/manager/manager_test.go b/internal/manager/manager_test.go
+-index d8b5340..480cb7d 100644
+---- a/internal/manager/manager_test.go
+-+++ b/internal/manager/manager_test.go
+-@@ -1,81 +1,382 @@
+- package manager
+- 
+--import "testing"
+-+import (
+-+	"errors"
+-+	"sync"
+-+	"testing"
+-+
+-+	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/tokenbucket"
+-+)
+- 
+--// TestNewManager verifica che il Manager venga creato correttamente.
+- func TestNewManager(t *testing.T) {
+--	manager := NewManager()
+-+	m := NewManager()
+-+
+-+	if m == nil {
+-+		t.Fatal("NewManager() ha restituito nil")
+-+	}
+- 
+--	if manager == nil {
+--		t.Fatalf("Manager nil alla creazione")
+-+	if m.buckets == nil {
+-+		t.Fatal("la mappa buckets non è stata inizializzata")
+- 	}
+- 
+--	if manager.buckets == nil {
+--		t.Fatalf("Buckets map is nil")
+-+	if m.deleting == nil {
+-+		t.Fatal("la mappa deleting non è stata inizializzata")
+- 	}
+- 
+--	if len(manager.buckets) != 0 {
+--		t.Errorf("Expected buckets map to be empty, got %d", len(manager.buckets))
+-+	if len(m.buckets) != 0 {
+-+		t.Fatalf("attesi 0 bucket, ottenuti %d", len(m.buckets))
+- 	}
+- }
+- 
+- func TestCreateBucket(t *testing.T) {
+--	manager := NewManager()
+--	err := manager.CreateBucket("client1", 10, 1)
+-+	m := NewManager()
+-+
+-+	err := m.CreateBucket("client-1", 10, 2)
+-+	if err != nil {
+-+		t.Fatalf("CreateBucket() ha restituito un errore inatteso: %v", err)
+-+	}
+-+
+-+	entry, err := m.getBucket("client-1")
+- 	if err != nil {
+--		t.Errorf("Errore nella creazione del bucket: %v", err)
+-+		t.Fatalf("getBucket() ha restituito un errore inatteso: %v", err)
+-+	}
+-+
+-+	if entry.bucket == nil {
+-+		t.Fatal("il bucket creato è nil")
+-+	}
+-+}
+-+
+-+func TestCreateBucketEmptyClientID(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	err := m.CreateBucket("", 10, 2)
+-+
+-+	if !errors.Is(err, ErrInvalidClientID) {
+-+		t.Fatalf("atteso ErrInvalidClientID, ottenuto: %v", err)
+- 	}
+- }
+- 
+- func TestCreateBucketDuplicate(t *testing.T) {
+--	manager := NewManager()
+--	err := manager.CreateBucket("client1", 10, 1)
+-+	m := NewManager()
+-+
+-+	if err := m.CreateBucket("client-1", 10, 2); err != nil {
+-+		t.Fatalf("prima creazione fallita: %v", err)
+-+	}
+-+
+-+	err := m.CreateBucket("client-1", 20, 5)
+-+
+-+	if !errors.Is(err, ErrBucketExists) {
+-+		t.Fatalf("atteso ErrBucketExists, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestCreateBucketInvalidCapacity(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	err := m.CreateBucket("client-1", 0, 2)
+-+
+-+	if !errors.Is(err, tokenbucket.ErrInvalidCapacity) {
+-+		t.Fatalf("atteso ErrInvalidCapacity, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestCreateBucketInvalidRefillRate(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	err := m.CreateBucket("client-1", 10, -1)
+-+
+-+	if !errors.Is(err, tokenbucket.ErrInvalidRefillRate) {
+-+		t.Fatalf("atteso ErrInvalidRefillRate, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestGetBucketNotFound(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	_, err := m.getBucket("client-inesistente")
+-+
+-+	if !errors.Is(err, ErrBucketNotFound) {
+-+		t.Fatalf("atteso ErrBucketNotFound, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestConsume(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	allowed, remaining, retryAfter, err := m.Consume("client-1", 3)
+-+
+- 	if err != nil {
+--		t.Fatalf("Errore nella creazione del primo bucket: %v", err)
+-+		t.Fatalf("Consume() ha restituito un errore inatteso: %v", err)
+- 	}
+- 
+--	err = manager.CreateBucket("client1", 10, 1)
+--	if err == nil {
+--		t.Errorf("Mancato errore nella creazione del bucket duplicato, avuto nil")
+-+	if !allowed {
+-+		t.Fatal("il consumo avrebbe dovuto essere consentito")
+-+	}
+-+
+-+	if remaining != 7 {
+-+		t.Errorf("attesi 7 token residui, ottenuti %f", remaining)
+-+	}
+-+
+-+	if retryAfter != 0 {
+-+		t.Errorf("atteso retryAfter pari a 0, ottenuto %v", retryAfter)
+- 	}
+- }
+- 
+--func TestCreateBucketEmptyClientID(t *testing.T) {
+--	manager := NewManager()
+--	err := manager.CreateBucket("", 10, 1)
+--	if err == nil {
+--		t.Errorf("Mancato errore per ID client vuoto, avuto nil")
+-+func TestConsumeInsufficientTokens(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	if err := m.CreateBucket("client-1", 5, 0); err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	allowed, remaining, retryAfter, err := m.Consume("client-1", 6)
+-+
+-+	if err != nil {
+-+		t.Fatalf("errore inatteso: %v", err)
+-+	}
+-+
+-+	if allowed {
+-+		t.Fatal("il consumo non avrebbe dovuto essere consentito")
+-+	}
+-+
+-+	if remaining != 5 {
+-+		t.Errorf("i token non dovrebbero essere consumati: attesi 5, ottenuti %f", remaining)
+-+	}
+-+
+-+	if retryAfter != -1 {
+-+		t.Errorf("atteso retryAfter pari a -1, ottenuto %v", retryAfter)
+-+	}
+-+}
+-+
+-+func TestConsumeBucketNotFound(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	allowed, remaining, retryAfter, err := m.Consume("client-inesistente", 1)
+-+
+-+	if !errors.Is(err, ErrBucketNotFound) {
+-+		t.Fatalf("atteso ErrBucketNotFound, ottenuto: %v", err)
+-+	}
+-+
+-+	if allowed || remaining != 0 || retryAfter != 0 {
+-+		t.Errorf("valori inattesi: allowed=%v remaining=%f retryAfter=%v",
+-+			allowed, remaining, retryAfter)
+- 	}
+- }
+- 
+--func TestCreateBucketInvalidParameters(t *testing.T) {
+--	manager := NewManager()
+--	err := manager.CreateBucket("client1", -10, 1)
+--	if err == nil {
+--		t.Errorf("Mancato errore per capacità negativa, avuto nil")
+-+func TestConsumeInvalidCost(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+-+		t.Fatal(err)
+- 	}
+--	err = manager.CreateBucket("client2", 10, -1)
+--	if err == nil {
+--		t.Errorf("Mancato errore per refill rate negativo, avuto nil")
+-+
+-+	_, _, _, err := m.Consume("client-1", 0)
+-+
+-+	if !errors.Is(err, tokenbucket.ErrInvalidCost) {
+-+		t.Fatalf("atteso ErrInvalidCost, ottenuto: %v", err)
+- 	}
+- }
+- 
+--func TestGetBucket(t *testing.T) {
+--	manager := NewManager()
+--	manager.CreateBucket("client1", 10, 1)
+--	bucket, err := manager.getBucket("client1")
+-+func TestUpdateBucket(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	err := m.UpdateBucket("client-1", 5, 0)
+- 	if err != nil {
+--		t.Errorf("Errore nel recupero del bucket: %v", err)
+-+		t.Fatalf("UpdateBucket() ha restituito un errore inatteso: %v", err)
+- 	}
+--	if bucket == nil {
+--		t.Errorf("Mancato bucket non nullo, ottenuto nil")
+-+
+-+	// La nuova capacità è 5: un costo di 6 non può essere soddisfatto.
+-+	allowed, remaining, retryAfter, err := m.Consume("client-1", 6)
+-+
+-+	if err != nil {
+-+		t.Fatalf("errore inatteso durante Consume(): %v", err)
+-+	}
+-+
+-+	if allowed {
+-+		t.Fatal("il consumo non avrebbe dovuto essere consentito")
+-+	}
+-+
+-+	if remaining != 5 {
+-+		t.Errorf("attesi 5 token residui dopo l'aggiornamento, ottenuti %f", remaining)
+-+	}
+-+
+-+	if retryAfter != -1 {
+-+		t.Errorf("atteso retryAfter pari a -1, ottenuto %v", retryAfter)
+- 	}
+- }
+- 
+--func TestGetBucketNotFound(t *testing.T) {
+--	manager := NewManager()
+--	_, err := manager.getBucket("nonexistent_client")
+--	if err == nil {
+--		t.Errorf("Client non esistente, ma niente errore, avuto nil")
+-+func TestUpdateBucketNotFound(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	err := m.UpdateBucket("client-inesistente", 10, 1)
+-+
+-+	if !errors.Is(err, ErrBucketNotFound) {
+-+		t.Fatalf("atteso ErrBucketNotFound, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestUpdateBucketInvalidCapacity(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	err := m.UpdateBucket("client-1", 0, 1)
+-+
+-+	if !errors.Is(err, tokenbucket.ErrInvalidCapacity) {
+-+		t.Fatalf("atteso ErrInvalidCapacity, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestUpdateBucketInvalidRefillRate(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	err := m.UpdateBucket("client-1", 10, -1)
+-+
+-+	if !errors.Is(err, tokenbucket.ErrInvalidRefillRate) {
+-+		t.Fatalf("atteso ErrInvalidRefillRate, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestDeleteBucket(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	err := m.DeleteBucket("client-1")
+-+	if err != nil {
+-+		t.Fatalf("DeleteBucket() ha restituito un errore inatteso: %v", err)
+-+	}
+-+
+-+	_, err = m.getBucket("client-1")
+-+
+-+	if !errors.Is(err, ErrBucketNotFound) {
+-+		t.Fatalf("dopo l'eliminazione atteso ErrBucketNotFound, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestDeleteBucketNotFound(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	err := m.DeleteBucket("client-inesistente")
+-+
+-+	if !errors.Is(err, ErrBucketNotFound) {
+-+		t.Fatalf("atteso ErrBucketNotFound, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestConcurrentConsume(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	const (
+-+		capacity = 100
+-+		workers  = 200
+-+	)
+-+
+-+	if err := m.CreateBucket("client-1", capacity, 0); err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	var wg sync.WaitGroup
+-+	var mu sync.Mutex
+-+	allowedCount := 0
+-+
+-+	for i := 0; i < workers; i++ {
+-+		wg.Add(1)
+-+
+-+		go func() {
+-+			defer wg.Done()
+-+
+-+			allowed, _, _, err := m.Consume("client-1", 1)
+-+			if err != nil {
+-+				t.Errorf("Consume() ha restituito un errore: %v", err)
+-+				return
+-+			}
+-+
+-+			if allowed {
+-+				mu.Lock()
+-+				allowedCount++
+-+				mu.Unlock()
+-+			}
+-+		}()
+-+	}
+-+
+-+	wg.Wait()
+-+
+-+	if allowedCount != capacity {
+-+		t.Errorf("attesi %d consumi consentiti, ottenuti %d", capacity, allowedCount)
+-+	}
+-+
+-+	entry, err := m.getBucket("client-1")
+-+	if err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	entry.mu.RLock()
+-+	remaining := entry.bucket.Tokens
+-+	entry.mu.RUnlock()
+-+
+-+	if remaining != 0 {
+-+		t.Errorf("attesi 0 token residui, ottenuti %f", remaining)
+-+	}
+-+}
+-+
+-+func TestConcurrentConsumeAndDelete(t *testing.T) {
+-+	m := NewManager()
+-+
+-+	if err := m.CreateBucket("client-1", 1000, 0); err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	var wg sync.WaitGroup
+-+
+-+	// Avvia più consumi concorrenti.
+-+	for i := 0; i < 100; i++ {
+-+		wg.Add(1)
+-+
+-+		go func() {
+-+			defer wg.Done()
+-+
+-+			_, _, _, err := m.Consume("client-1", 1)
+-+
+-+			// La cancellazione può avvenire prima che il consumo
+-+			// trovi il bucket: in quel caso NotFound è legittimo.
+-+			if err != nil && !errors.Is(err, ErrBucketNotFound) {
+-+				t.Errorf("errore inatteso durante Consume(): %v", err)
+-+			}
+-+		}()
+-+	}
+-+
+-+	// Avvia anche l'eliminazione.
+-+	wg.Add(1)
+-+	go func() {
+-+		defer wg.Done()
+-+
+-+		err := m.DeleteBucket("client-1")
+-+		if err != nil && !errors.Is(err, ErrBucketNotFound) {
+-+			t.Errorf("errore inatteso durante DeleteBucket(): %v", err)
+-+		}
+-+	}()
+-+
+-+	wg.Wait()
+-+
+-+	_, err := m.getBucket("client-1")
+-+	if !errors.Is(err, ErrBucketNotFound) {
+-+		t.Errorf("dopo DeleteBucket() atteso ErrBucketNotFound, ottenuto: %v", err)
+- 	}
+- }
+-diff --git a/internal/tokenbucket/bucket.go b/internal/tokenbucket/bucket.go
+-index c079449..5b84e69 100644
+---- a/internal/tokenbucket/bucket.go
+-+++ b/internal/tokenbucket/bucket.go
+-@@ -7,6 +7,12 @@ import (
+- 	"time"
+- )
+- 
+-+var (
+-+	ErrInvalidCapacity   = errors.New("Deve essere specificata una capacità positiva")
+-+	ErrInvalidRefillRate = errors.New("Il tasso di riempimento non può essere negativo")
+-+	ErrInvalidCost       = errors.New("il costo deve essere maggiore di zero")
+-+)
+-+
+- // Bucket rappresenta un contenitore a secchiello per il controllo del tasso di richieste.
+- type Bucket struct {
+- 	mu         sync.Mutex // Mutex per garantire l'accesso concorrente sicuro al bucket.
+-@@ -18,23 +24,23 @@ type Bucket struct {
+- 
+- // Crea un nuovo bucket con la capacità e il tasso di riempimento specificati.
+- // Restituisce un errore se i parametri non sono validi.
+--func NewBucket(capacity float64, refillRate float64) (*Bucket, error) {
+--	if capacity <= 0 {
+--		return nil, errors.New("deve essere specificata una capacità positiva")
+-+func NewBucket(capacity, refillRate float64) (*Bucket, error) {
+-+	if capacity <= 0 || math.IsNaN(capacity) || math.IsInf(capacity, 0) {
+-+		return nil, ErrInvalidCapacity
+- 	}
+- 
+--	if refillRate < 0 {
+--		return nil, errors.New("il tasso di riempimento non può essere negativo")
+-+	if refillRate < 0 || math.IsNaN(refillRate) || math.IsInf(refillRate, 0) {
+-+		return nil, ErrInvalidRefillRate
+- 	}
+- 
+--	bucket := &Bucket{
+-+	now := time.Now()
+-+
+-+	return &Bucket{
+- 		Capacity:   capacity,
+--		Tokens:     capacity, // all'inizio il bucket è pieno
+-+		Tokens:     capacity,
+- 		RefillRate: refillRate,
+--		LastRefill: time.Now(),
+--	}
+--
+--	return bucket, nil
+-+		LastRefill: now,
+-+	}, nil
+- }
+- 
+- // Riempie il bucket in base al tempo trascorso dall'ultimo riempimento.
+-@@ -58,46 +64,75 @@ func (b *Bucket) refill() {
+- 	}
+- }
+- 
+-+// Update modifica capacità e refill rate del bucket.
+-+// I token già presenti vengono mantenuti, ma non possono superare
+-+// la nuova capacità.
+-+func (b *Bucket) Update(capacity, refillRate float64) error {
+-+	if capacity <= 0 || math.IsNaN(capacity) || math.IsInf(capacity, 0) {
+-+		return ErrInvalidCapacity
+-+	}
+-+
+-+	if refillRate < 0 || math.IsNaN(refillRate) || math.IsInf(refillRate, 0) {
+-+		return ErrInvalidRefillRate
+-+	}
+-+
+-+	b.mu.Lock()
+-+	defer b.mu.Unlock()
+-+
+-+	// TODO: LAZY Prima aggiorniamo i token usando i vecchi parametri.
+-+	b.refill()
+-+
+-+	b.Capacity = capacity
+-+	b.RefillRate = refillRate
+-+
+-+	// Se la nuova capacità è inferiore ai token attuali,
+-+	// riportiamo i token al nuovo limite.
+-+	if b.Tokens > capacity {
+-+		b.Tokens = capacity
+-+	}
+-+
+-+	return nil
+-+}
+-+
+- /* Consume verifica se una richiesta può essere soddisfatta, consuma i token necessari e
+-  * restituisce lo stato aggiornato del bucket e il tempo di attesa prima di un eventuale retry.
+-  */
+- func (b *Bucket) Consume(cost float64) (bool, float64, time.Duration, error) {
+--	if cost <= 0 {
+--		return false, 0, 0, errors.New("il costo deve essere maggiore di zero")
+-+	if cost <= 0 || math.IsNaN(cost) || math.IsInf(cost, 0) {
+-+		return false, 0, 0, ErrInvalidCost
+- 	}
+- 
+- 	b.mu.Lock()
+- 	defer b.mu.Unlock()
+- 
+--	//TODO: refill lazy (poi vedo se metterlo periodico)
+-+	// TODO: LAZY Aggiorna i token in base al tempo trascorso.
+- 	b.refill()
+- 
+--	// Una richiesta più costosa della capacità non potrà mai essere soddisfatta.
+-+	// Caso 1: il costo supera la capacità massima.
+- 	if cost > b.Capacity {
+- 		return false, b.Tokens, -1, nil
+- 	}
+- 
+--	// Se i token disponibili sono insufficienti, calcola il tempo
+--	// di attesa necessario per ottenere i token mancanti.
+--	// (Verifica se crea troppa latenza e quindi meglio togliere il mutex da quessta operazione)
+--	if b.Tokens < cost {
+--		if b.RefillRate == 0 {
+--			return false, b.Tokens, -1, nil
+--		}
+-+	// Caso 2: token sufficienti.
+-+	if b.Tokens >= cost {
+-+		b.Tokens -= cost
+-+		return true, b.Tokens, 0, nil
+-+	}
+- 
+--		missingTokens := cost - b.Tokens
+--		waitSeconds := missingTokens / b.RefillRate
+-+	// Caso 3: token insufficienti.
+-+	if b.RefillRate == 0 {
+-+		return false, b.Tokens, -1, nil
+-+	}
+- 
+--		retryAfter := time.Duration(math.Ceil(
+--			waitSeconds * float64(time.Second),
+--		))
+-+	missingTokens := cost - b.Tokens
+- 
+--		return false, b.Tokens, retryAfter, nil
+--	}
+-+	waitSeconds := missingTokens / b.RefillRate
+- 
+--	b.Tokens -= cost
+-+	retryAfter := time.Duration(
+-+		math.Ceil(waitSeconds * float64(time.Second)),
+-+	)
+- 
+--	return true, b.Tokens, 0, nil
+-+	return false, b.Tokens, retryAfter, nil
+- }
+- 
+- /*Ho fatto si che il mutex protegge tutta l'operazione:
+-diff --git a/internal/tokenbucket/bucket_test.go b/internal/tokenbucket/bucket_test.go
+-index 58df4dd..5748fbe 100644
+---- a/internal/tokenbucket/bucket_test.go
+-+++ b/internal/tokenbucket/bucket_test.go
+-@@ -1,70 +1,164 @@
+- package tokenbucket
+- 
+- import (
+-+	"errors"
+- 	"testing"
+- )
+- 
+- //TODO: da risistemare
+- 
+- // Testa la creazione di un nuovo bucket con parametri validi.
+--func TestNewBucket(t *testing.T) {
+--	bucket, err := NewBucket(10, 2)
+- 
+-+func TestUpdateCapacity(t *testing.T) {
+-+	bucket, err := NewBucket(10, 0)
+- 	if err != nil {
+--		t.Fatalf("errore inatteso: %v", err)
+-+		t.Fatal(err)
+- 	}
+- 
+--	if bucket.Capacity != 10 {
+--		t.Errorf("capacità attesa 10, invece %f", bucket.Capacity)
+-+	err = bucket.Update(5, 0)
+-+	if err != nil {
+-+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
+- 	}
+- 
+--	if bucket.Tokens != 10 {
+--		t.Errorf("token attesi 10, invece %f", bucket.Tokens)
+-+	bucket.mu.Lock()
+-+	defer bucket.mu.Unlock()
+-+
+-+	if bucket.Capacity != 5 {
+-+		t.Errorf("attesa capacità 5, ottenuta %f", bucket.Capacity)
+-+	}
+-+}
+-+
+-+func TestUpdateRefillRate(t *testing.T) {
+-+	bucket, err := NewBucket(10, 1)
+-+	if err != nil {
+-+		t.Fatal(err)
+- 	}
+- 
+--	if bucket.RefillRate != 2 {
+--		t.Errorf("tasso di riempimento atteso 2, invece %f", bucket.RefillRate)
+-+	err = bucket.Update(10, 5)
+-+	if err != nil {
+-+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
+- 	}
+- 
+--	if bucket.LastRefill.IsZero() {
+--		t.Error("LastRefill dovrebbe essere inizializzato")
+-+	bucket.mu.Lock()
+-+	defer bucket.mu.Unlock()
+-+
+-+	if bucket.RefillRate != 5 {
+-+		t.Errorf("atteso refill rate 5, ottenuto %f", bucket.RefillRate)
+- 	}
+- }
+- 
+--// Testa la creazione di un bucket con capacità non valida.
+--func TestNewBucketInvalidCapacity(t *testing.T) {
+--	_, err := NewBucket(0, 2)
+-+func TestUpdateCapacityClampsTokens(t *testing.T) {
+-+	bucket, err := NewBucket(10, 0)
+-+	if err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	// Portiamo i token da 10 a 9.
+-+	_, _, _, err = bucket.Consume(1)
+-+	if err != nil {
+-+		t.Fatal(err)
+-+	}
+- 
+--	if err == nil {
+--		t.Error("atteso un errore per capacità pari a zero")
+-+	// La nuova capacità è inferiore ai token attuali.
+-+	err = bucket.Update(5, 0)
+-+	if err != nil {
+-+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
+- 	}
+- 
+--	_, err = NewBucket(-5, 2)
+-+	bucket.mu.Lock()
+-+	defer bucket.mu.Unlock()
+- 
+--	if err == nil {
+--		t.Error("atteso un errore per capacità negativa")
+-+	if bucket.Tokens != 5 {
+-+		t.Errorf("attesi 5 token dopo il ridimensionamento, ottenuti %f", bucket.Tokens)
+- 	}
+- }
+- 
+--// Testa la creazione di un bucket con tasso di riempimento negativo.
+--func TestNewBucketNegativeRefillRate(t *testing.T) {
+--	_, err := NewBucket(10, -1)
+-+func TestUpdatePreservesTokensWhenBelowCapacity(t *testing.T) {
+-+	bucket, err := NewBucket(10, 0)
+-+	if err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	_, _, _, err = bucket.Consume(4)
+-+	if err != nil {
+-+		t.Fatal(err)
+-+	}
+- 
+--	if err == nil {
+--		t.Error("atteso un errore per tasso di riempimento negativo")
+-+	// La nuova capacità è 8, superiore ai 6 token residui.
+-+	err = bucket.Update(8, 0)
+-+	if err != nil {
+-+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
+-+	}
+-+
+-+	bucket.mu.Lock()
+-+	defer bucket.mu.Unlock()
+-+
+-+	if bucket.Tokens != 6 {
+-+		t.Errorf("attesi 6 token residui, ottenuti %f", bucket.Tokens)
+- 	}
+- }
+- 
+--// Testa la creazione di un bucket con tasso di riempimento zero.
+--func TestNewBucketZeroRefillRate(t *testing.T) {
+--	bucket, err := NewBucket(10, 0)
+-+func TestUpdateInvalidCapacity(t *testing.T) {
+-+	bucket, err := NewBucket(10, 1)
+-+	if err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	err = bucket.Update(0, 1)
+-+
+-+	if !errors.Is(err, ErrInvalidCapacity) {
+-+		t.Fatalf("atteso ErrInvalidCapacity, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestUpdateInvalidRefillRate(t *testing.T) {
+-+	bucket, err := NewBucket(10, 1)
+-+	if err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	err = bucket.Update(10, -1)
+-+
+-+	if !errors.Is(err, ErrInvalidRefillRate) {
+-+		t.Fatalf("atteso ErrInvalidRefillRate, ottenuto: %v", err)
+-+	}
+-+}
+-+
+-+func TestConsumeCostExceedsCapacity(t *testing.T) {
+-+	bucket, err := NewBucket(5, 1)
+-+	if err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	allowed, remaining, retryAfter, err := bucket.Consume(6)
+- 
+- 	if err != nil {
+- 		t.Fatalf("errore inatteso: %v", err)
+- 	}
+- 
+--	if bucket.RefillRate != 0 {
+--		t.Errorf("tasso di riempimento atteso 0, invece %f", bucket.RefillRate)
+-+	if allowed {
+-+		t.Fatal("il consumo non avrebbe dovuto essere consentito")
+-+	}
+-+
+-+	if remaining != 5 {
+-+		t.Errorf("attesi 5 token residui, ottenuti %f", remaining)
+-+	}
+-+
+-+	if retryAfter != -1 {
+-+		t.Errorf("atteso retryAfter pari a -1, ottenuto %v", retryAfter)
+-+	}
+-+}
+-+
+-+func TestConsumeInvalidCost(t *testing.T) {
+-+	bucket, err := NewBucket(10, 1)
+-+	if err != nil {
+-+		t.Fatal(err)
+-+	}
+-+
+-+	_, _, _, err = bucket.Consume(0)
+-+
+-+	if !errors.Is(err, ErrInvalidCost) {
+-+		t.Fatalf("atteso ErrInvalidCost, ottenuto: %v", err)
+- 	}
+- }
+- 
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 6dc6ada..de9629c 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -54,6 +54,34 @@ services:
  
-+var (
-+	ErrInvalidClientID = errors.New("il client ID non può essere vuoto")
-+	ErrBucketExists    = errors.New("bucket già esistente per questo client")
-+	ErrBucketNotFound  = errors.New("bucket non trovato per questo client")
-+	ErrBucketDeleting  = errors.New("eliminazione del bucket in corso")
-+)
-+
-+type managedBucket struct {
-+	bucket *tokenbucket.Bucket
-+	// Protegge l'utilizzo e il ciclo di vita del singolo bucket
-+	mu sync.RWMutex
-+}
-+
- type Manager struct {
--	buckets map[string]*tokenbucket.Bucket
--	mu      sync.Mutex
-+	buckets  map[string]*managedBucket
-+	deleting map[string]struct{}
-+	// Protegge la mappa dei bucket e la mappa deleting
-+	mu sync.RWMutex
- }
+     restart: unless-stopped
  
-+// Bucket.mu => Protegge i token, il refill e le operazioni interne al bucket
-+
- // Non riceviamo la mappa dall'esterno, per evitare che altri componenti
- // possano modificarla senza utilizzare il Mutex del Manager.
--// Questo comprometterebbe la sicurezza degli accessi concorrenti.
- func NewManager() *Manager {
- 	return &Manager{
--		buckets: make(map[string]*tokenbucket.Bucket),
-+		buckets:  make(map[string]*managedBucket),
-+		deleting: make(map[string]struct{}),
- 	}
- }
- 
- // Crea un nuovo bucket per un client specifico. Restituisce un errore se il bucket esiste già o se i parametri non sono validi.
--func (m *Manager) CreateBucket(clientID string, capacity float64, refillRate float64) error {
-+func (m *Manager) CreateBucket(
-+	clientID string,
-+	capacity float64,
-+	refillRate float64,
-+) error {
- 	if clientID == "" {
--		return errors.New("Il client ID non può essere vuoto")
-+		return ErrInvalidClientID
-+	}
-+
-+	bucket, err := tokenbucket.NewBucket(capacity, refillRate)
-+	if err != nil {
-+		return err
- 	}
- 
- 	m.mu.Lock()
- 	defer m.mu.Unlock()
- 
- 	if _, exists := m.buckets[clientID]; exists {
--		return errors.New("bucket esiste già per questo client")
-+		return ErrBucketExists
- 	}
- 
--	bucket, err := tokenbucket.NewBucket(capacity, refillRate)
--	if err != nil {
--		return err
-+	m.buckets[clientID] = &managedBucket{
-+		bucket: bucket,
- 	}
- 
--	m.buckets[clientID] = bucket
--
- 	return nil
- }
- 
- // Restituisce il bucket per un client specifico, errore se il bucket non esiste.
--func (m *Manager) getBucket(clientID string) (*tokenbucket.Bucket, error) {
-+func (m *Manager) getBucket(clientID string) (*managedBucket, error) {
- 	m.mu.Lock()
- 	defer m.mu.Unlock()
- 
- 	bucket, exists := m.buckets[clientID]
- 	if !exists {
--		return nil, errors.New("bucket non trovato per questo client")
-+		return nil, ErrBucketNotFound
- 	}
- 
- 	return bucket, nil
- }
- 
- // Permette al Manager di recuperare il bucket del client e restituisce anche i token residui e il tempo di attesa.
--func (m *Manager) Consume(clientID string, cost float64) (bool, float64, time.Duration, error) {
--	bucket, err := m.getBucket(clientID)
--	if err != nil {
--		return false, 0, 0, err
-+func (m *Manager) Consume(
-+	clientID string,
-+	cost float64,
-+) (bool, float64, time.Duration, error) {
-+
-+	m.mu.RLock()
-+
-+	entry, exists := m.buckets[clientID]
-+	if !exists {
-+		m.mu.RUnlock()
-+		return false, 0, 0, ErrBucketNotFound
-+	}
-+
-+	// Acquisiamo il lock del bucket mentre la mappa
-+	// è ancora protetta.
-+	entry.mu.RLock()
-+
-+	// Ora possiamo rilasciare il lock della mappa:
-+	// il bucket non può essere cancellato mentre lo usiamo.
-+	m.mu.RUnlock()
-+
-+	defer entry.mu.RUnlock()
-+
-+	return entry.bucket.Consume(cost)
-+}
-+
-+func (m *Manager) DeleteBucket(clientID string) error {
-+	m.mu.Lock()
-+	defer m.mu.Unlock()
-+
-+	entry, exists := m.buckets[clientID]
-+	if !exists {
-+		return ErrBucketNotFound
- 	}
- 
--	return bucket.Consume(cost)
-+	// Attende che terminino gli eventuali Consume
-+	// già in corso su questo bucket.
-+	entry.mu.Lock()
-+	defer entry.mu.Unlock()
-+
-+	delete(m.buckets, clientID)
-+
-+	return nil
-+}
-+
-+func (m *Manager) UpdateBucket(
-+	clientID string,
-+	capacity float64,
-+	refillRate float64,
-+) error {
-+
-+	m.mu.Lock()
-+	defer m.mu.Unlock()
-+
-+	entry, exists := m.buckets[clientID]
-+	if !exists {
-+		return ErrBucketNotFound
-+	}
-+
-+	// Attende che terminino i consumi in corso.
-+	entry.mu.Lock()
-+	defer entry.mu.Unlock()
-+
-+	return entry.bucket.Update(capacity, refillRate)
- }
-diff --git a/internal/manager/manager_test.go b/internal/manager/manager_test.go
-index d8b5340..480cb7d 100644
---- a/internal/manager/manager_test.go
-+++ b/internal/manager/manager_test.go
-@@ -1,81 +1,382 @@
- package manager
- 
--import "testing"
-+import (
-+	"errors"
-+	"sync"
-+	"testing"
-+
-+	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/tokenbucket"
-+)
- 
--// TestNewManager verifica che il Manager venga creato correttamente.
- func TestNewManager(t *testing.T) {
--	manager := NewManager()
-+	m := NewManager()
-+
-+	if m == nil {
-+		t.Fatal("NewManager() ha restituito nil")
-+	}
- 
--	if manager == nil {
--		t.Fatalf("Manager nil alla creazione")
-+	if m.buckets == nil {
-+		t.Fatal("la mappa buckets non è stata inizializzata")
- 	}
- 
--	if manager.buckets == nil {
--		t.Fatalf("Buckets map is nil")
-+	if m.deleting == nil {
-+		t.Fatal("la mappa deleting non è stata inizializzata")
- 	}
- 
--	if len(manager.buckets) != 0 {
--		t.Errorf("Expected buckets map to be empty, got %d", len(manager.buckets))
-+	if len(m.buckets) != 0 {
-+		t.Fatalf("attesi 0 bucket, ottenuti %d", len(m.buckets))
- 	}
- }
- 
- func TestCreateBucket(t *testing.T) {
--	manager := NewManager()
--	err := manager.CreateBucket("client1", 10, 1)
-+	m := NewManager()
-+
-+	err := m.CreateBucket("client-1", 10, 2)
-+	if err != nil {
-+		t.Fatalf("CreateBucket() ha restituito un errore inatteso: %v", err)
-+	}
-+
-+	entry, err := m.getBucket("client-1")
- 	if err != nil {
--		t.Errorf("Errore nella creazione del bucket: %v", err)
-+		t.Fatalf("getBucket() ha restituito un errore inatteso: %v", err)
-+	}
-+
-+	if entry.bucket == nil {
-+		t.Fatal("il bucket creato è nil")
-+	}
-+}
-+
-+func TestCreateBucketEmptyClientID(t *testing.T) {
-+	m := NewManager()
-+
-+	err := m.CreateBucket("", 10, 2)
-+
-+	if !errors.Is(err, ErrInvalidClientID) {
-+		t.Fatalf("atteso ErrInvalidClientID, ottenuto: %v", err)
- 	}
- }
- 
- func TestCreateBucketDuplicate(t *testing.T) {
--	manager := NewManager()
--	err := manager.CreateBucket("client1", 10, 1)
-+	m := NewManager()
-+
-+	if err := m.CreateBucket("client-1", 10, 2); err != nil {
-+		t.Fatalf("prima creazione fallita: %v", err)
-+	}
-+
-+	err := m.CreateBucket("client-1", 20, 5)
-+
-+	if !errors.Is(err, ErrBucketExists) {
-+		t.Fatalf("atteso ErrBucketExists, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestCreateBucketInvalidCapacity(t *testing.T) {
-+	m := NewManager()
-+
-+	err := m.CreateBucket("client-1", 0, 2)
-+
-+	if !errors.Is(err, tokenbucket.ErrInvalidCapacity) {
-+		t.Fatalf("atteso ErrInvalidCapacity, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestCreateBucketInvalidRefillRate(t *testing.T) {
-+	m := NewManager()
-+
-+	err := m.CreateBucket("client-1", 10, -1)
-+
-+	if !errors.Is(err, tokenbucket.ErrInvalidRefillRate) {
-+		t.Fatalf("atteso ErrInvalidRefillRate, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestGetBucketNotFound(t *testing.T) {
-+	m := NewManager()
-+
-+	_, err := m.getBucket("client-inesistente")
-+
-+	if !errors.Is(err, ErrBucketNotFound) {
-+		t.Fatalf("atteso ErrBucketNotFound, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestConsume(t *testing.T) {
-+	m := NewManager()
-+
-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	allowed, remaining, retryAfter, err := m.Consume("client-1", 3)
-+
- 	if err != nil {
--		t.Fatalf("Errore nella creazione del primo bucket: %v", err)
-+		t.Fatalf("Consume() ha restituito un errore inatteso: %v", err)
- 	}
- 
--	err = manager.CreateBucket("client1", 10, 1)
--	if err == nil {
--		t.Errorf("Mancato errore nella creazione del bucket duplicato, avuto nil")
-+	if !allowed {
-+		t.Fatal("il consumo avrebbe dovuto essere consentito")
-+	}
-+
-+	if remaining != 7 {
-+		t.Errorf("attesi 7 token residui, ottenuti %f", remaining)
-+	}
-+
-+	if retryAfter != 0 {
-+		t.Errorf("atteso retryAfter pari a 0, ottenuto %v", retryAfter)
- 	}
- }
- 
--func TestCreateBucketEmptyClientID(t *testing.T) {
--	manager := NewManager()
--	err := manager.CreateBucket("", 10, 1)
--	if err == nil {
--		t.Errorf("Mancato errore per ID client vuoto, avuto nil")
-+func TestConsumeInsufficientTokens(t *testing.T) {
-+	m := NewManager()
-+
-+	if err := m.CreateBucket("client-1", 5, 0); err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	allowed, remaining, retryAfter, err := m.Consume("client-1", 6)
-+
-+	if err != nil {
-+		t.Fatalf("errore inatteso: %v", err)
-+	}
-+
-+	if allowed {
-+		t.Fatal("il consumo non avrebbe dovuto essere consentito")
-+	}
-+
-+	if remaining != 5 {
-+		t.Errorf("i token non dovrebbero essere consumati: attesi 5, ottenuti %f", remaining)
-+	}
-+
-+	if retryAfter != -1 {
-+		t.Errorf("atteso retryAfter pari a -1, ottenuto %v", retryAfter)
-+	}
-+}
-+
-+func TestConsumeBucketNotFound(t *testing.T) {
-+	m := NewManager()
-+
-+	allowed, remaining, retryAfter, err := m.Consume("client-inesistente", 1)
-+
-+	if !errors.Is(err, ErrBucketNotFound) {
-+		t.Fatalf("atteso ErrBucketNotFound, ottenuto: %v", err)
-+	}
-+
-+	if allowed || remaining != 0 || retryAfter != 0 {
-+		t.Errorf("valori inattesi: allowed=%v remaining=%f retryAfter=%v",
-+			allowed, remaining, retryAfter)
- 	}
- }
- 
--func TestCreateBucketInvalidParameters(t *testing.T) {
--	manager := NewManager()
--	err := manager.CreateBucket("client1", -10, 1)
--	if err == nil {
--		t.Errorf("Mancato errore per capacità negativa, avuto nil")
-+func TestConsumeInvalidCost(t *testing.T) {
-+	m := NewManager()
-+
-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
-+		t.Fatal(err)
- 	}
--	err = manager.CreateBucket("client2", 10, -1)
--	if err == nil {
--		t.Errorf("Mancato errore per refill rate negativo, avuto nil")
-+
-+	_, _, _, err := m.Consume("client-1", 0)
-+
-+	if !errors.Is(err, tokenbucket.ErrInvalidCost) {
-+		t.Fatalf("atteso ErrInvalidCost, ottenuto: %v", err)
- 	}
- }
- 
--func TestGetBucket(t *testing.T) {
--	manager := NewManager()
--	manager.CreateBucket("client1", 10, 1)
--	bucket, err := manager.getBucket("client1")
-+func TestUpdateBucket(t *testing.T) {
-+	m := NewManager()
-+
-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	err := m.UpdateBucket("client-1", 5, 0)
- 	if err != nil {
--		t.Errorf("Errore nel recupero del bucket: %v", err)
-+		t.Fatalf("UpdateBucket() ha restituito un errore inatteso: %v", err)
- 	}
--	if bucket == nil {
--		t.Errorf("Mancato bucket non nullo, ottenuto nil")
-+
-+	// La nuova capacità è 5: un costo di 6 non può essere soddisfatto.
-+	allowed, remaining, retryAfter, err := m.Consume("client-1", 6)
-+
-+	if err != nil {
-+		t.Fatalf("errore inatteso durante Consume(): %v", err)
-+	}
-+
-+	if allowed {
-+		t.Fatal("il consumo non avrebbe dovuto essere consentito")
-+	}
-+
-+	if remaining != 5 {
-+		t.Errorf("attesi 5 token residui dopo l'aggiornamento, ottenuti %f", remaining)
-+	}
-+
-+	if retryAfter != -1 {
-+		t.Errorf("atteso retryAfter pari a -1, ottenuto %v", retryAfter)
- 	}
- }
- 
--func TestGetBucketNotFound(t *testing.T) {
--	manager := NewManager()
--	_, err := manager.getBucket("nonexistent_client")
--	if err == nil {
--		t.Errorf("Client non esistente, ma niente errore, avuto nil")
-+func TestUpdateBucketNotFound(t *testing.T) {
-+	m := NewManager()
-+
-+	err := m.UpdateBucket("client-inesistente", 10, 1)
-+
-+	if !errors.Is(err, ErrBucketNotFound) {
-+		t.Fatalf("atteso ErrBucketNotFound, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestUpdateBucketInvalidCapacity(t *testing.T) {
-+	m := NewManager()
-+
-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	err := m.UpdateBucket("client-1", 0, 1)
-+
-+	if !errors.Is(err, tokenbucket.ErrInvalidCapacity) {
-+		t.Fatalf("atteso ErrInvalidCapacity, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestUpdateBucketInvalidRefillRate(t *testing.T) {
-+	m := NewManager()
-+
-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	err := m.UpdateBucket("client-1", 10, -1)
-+
-+	if !errors.Is(err, tokenbucket.ErrInvalidRefillRate) {
-+		t.Fatalf("atteso ErrInvalidRefillRate, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestDeleteBucket(t *testing.T) {
-+	m := NewManager()
-+
-+	if err := m.CreateBucket("client-1", 10, 0); err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	err := m.DeleteBucket("client-1")
-+	if err != nil {
-+		t.Fatalf("DeleteBucket() ha restituito un errore inatteso: %v", err)
-+	}
-+
-+	_, err = m.getBucket("client-1")
-+
-+	if !errors.Is(err, ErrBucketNotFound) {
-+		t.Fatalf("dopo l'eliminazione atteso ErrBucketNotFound, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestDeleteBucketNotFound(t *testing.T) {
-+	m := NewManager()
-+
-+	err := m.DeleteBucket("client-inesistente")
-+
-+	if !errors.Is(err, ErrBucketNotFound) {
-+		t.Fatalf("atteso ErrBucketNotFound, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestConcurrentConsume(t *testing.T) {
-+	m := NewManager()
-+
-+	const (
-+		capacity = 100
-+		workers  = 200
-+	)
-+
-+	if err := m.CreateBucket("client-1", capacity, 0); err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	var wg sync.WaitGroup
-+	var mu sync.Mutex
-+	allowedCount := 0
-+
-+	for i := 0; i < workers; i++ {
-+		wg.Add(1)
-+
-+		go func() {
-+			defer wg.Done()
-+
-+			allowed, _, _, err := m.Consume("client-1", 1)
-+			if err != nil {
-+				t.Errorf("Consume() ha restituito un errore: %v", err)
-+				return
-+			}
-+
-+			if allowed {
-+				mu.Lock()
-+				allowedCount++
-+				mu.Unlock()
-+			}
-+		}()
-+	}
-+
-+	wg.Wait()
-+
-+	if allowedCount != capacity {
-+		t.Errorf("attesi %d consumi consentiti, ottenuti %d", capacity, allowedCount)
-+	}
-+
-+	entry, err := m.getBucket("client-1")
-+	if err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	entry.mu.RLock()
-+	remaining := entry.bucket.Tokens
-+	entry.mu.RUnlock()
-+
-+	if remaining != 0 {
-+		t.Errorf("attesi 0 token residui, ottenuti %f", remaining)
-+	}
-+}
-+
-+func TestConcurrentConsumeAndDelete(t *testing.T) {
-+	m := NewManager()
-+
-+	if err := m.CreateBucket("client-1", 1000, 0); err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	var wg sync.WaitGroup
-+
-+	// Avvia più consumi concorrenti.
-+	for i := 0; i < 100; i++ {
-+		wg.Add(1)
-+
-+		go func() {
-+			defer wg.Done()
-+
-+			_, _, _, err := m.Consume("client-1", 1)
-+
-+			// La cancellazione può avvenire prima che il consumo
-+			// trovi il bucket: in quel caso NotFound è legittimo.
-+			if err != nil && !errors.Is(err, ErrBucketNotFound) {
-+				t.Errorf("errore inatteso durante Consume(): %v", err)
-+			}
-+		}()
-+	}
-+
-+	// Avvia anche l'eliminazione.
-+	wg.Add(1)
-+	go func() {
-+		defer wg.Done()
-+
-+		err := m.DeleteBucket("client-1")
-+		if err != nil && !errors.Is(err, ErrBucketNotFound) {
-+			t.Errorf("errore inatteso durante DeleteBucket(): %v", err)
-+		}
-+	}()
-+
-+	wg.Wait()
-+
-+	_, err := m.getBucket("client-1")
-+	if !errors.Is(err, ErrBucketNotFound) {
-+		t.Errorf("dopo DeleteBucket() atteso ErrBucketNotFound, ottenuto: %v", err)
- 	}
- }
-diff --git a/internal/tokenbucket/bucket.go b/internal/tokenbucket/bucket.go
-index c079449..5b84e69 100644
---- a/internal/tokenbucket/bucket.go
-+++ b/internal/tokenbucket/bucket.go
-@@ -7,6 +7,12 @@ import (
- 	"time"
- )
- 
-+var (
-+	ErrInvalidCapacity   = errors.New("Deve essere specificata una capacità positiva")
-+	ErrInvalidRefillRate = errors.New("Il tasso di riempimento non può essere negativo")
-+	ErrInvalidCost       = errors.New("il costo deve essere maggiore di zero")
-+)
-+
- // Bucket rappresenta un contenitore a secchiello per il controllo del tasso di richieste.
- type Bucket struct {
- 	mu         sync.Mutex // Mutex per garantire l'accesso concorrente sicuro al bucket.
-@@ -18,23 +24,23 @@ type Bucket struct {
- 
- // Crea un nuovo bucket con la capacità e il tasso di riempimento specificati.
- // Restituisce un errore se i parametri non sono validi.
--func NewBucket(capacity float64, refillRate float64) (*Bucket, error) {
--	if capacity <= 0 {
--		return nil, errors.New("deve essere specificata una capacità positiva")
-+func NewBucket(capacity, refillRate float64) (*Bucket, error) {
-+	if capacity <= 0 || math.IsNaN(capacity) || math.IsInf(capacity, 0) {
-+		return nil, ErrInvalidCapacity
- 	}
- 
--	if refillRate < 0 {
--		return nil, errors.New("il tasso di riempimento non può essere negativo")
-+	if refillRate < 0 || math.IsNaN(refillRate) || math.IsInf(refillRate, 0) {
-+		return nil, ErrInvalidRefillRate
- 	}
- 
--	bucket := &Bucket{
-+	now := time.Now()
-+
-+	return &Bucket{
- 		Capacity:   capacity,
--		Tokens:     capacity, // all'inizio il bucket è pieno
-+		Tokens:     capacity,
- 		RefillRate: refillRate,
--		LastRefill: time.Now(),
--	}
--
--	return bucket, nil
-+		LastRefill: now,
-+	}, nil
- }
- 
- // Riempie il bucket in base al tempo trascorso dall'ultimo riempimento.
-@@ -58,46 +64,75 @@ func (b *Bucket) refill() {
- 	}
- }
- 
-+// Update modifica capacità e refill rate del bucket.
-+// I token già presenti vengono mantenuti, ma non possono superare
-+// la nuova capacità.
-+func (b *Bucket) Update(capacity, refillRate float64) error {
-+	if capacity <= 0 || math.IsNaN(capacity) || math.IsInf(capacity, 0) {
-+		return ErrInvalidCapacity
-+	}
-+
-+	if refillRate < 0 || math.IsNaN(refillRate) || math.IsInf(refillRate, 0) {
-+		return ErrInvalidRefillRate
-+	}
-+
-+	b.mu.Lock()
-+	defer b.mu.Unlock()
-+
-+	// TODO: LAZY Prima aggiorniamo i token usando i vecchi parametri.
-+	b.refill()
-+
-+	b.Capacity = capacity
-+	b.RefillRate = refillRate
-+
-+	// Se la nuova capacità è inferiore ai token attuali,
-+	// riportiamo i token al nuovo limite.
-+	if b.Tokens > capacity {
-+		b.Tokens = capacity
-+	}
-+
-+	return nil
-+}
-+
- /* Consume verifica se una richiesta può essere soddisfatta, consuma i token necessari e
-  * restituisce lo stato aggiornato del bucket e il tempo di attesa prima di un eventuale retry.
-  */
- func (b *Bucket) Consume(cost float64) (bool, float64, time.Duration, error) {
--	if cost <= 0 {
--		return false, 0, 0, errors.New("il costo deve essere maggiore di zero")
-+	if cost <= 0 || math.IsNaN(cost) || math.IsInf(cost, 0) {
-+		return false, 0, 0, ErrInvalidCost
- 	}
- 
- 	b.mu.Lock()
- 	defer b.mu.Unlock()
- 
--	//TODO: refill lazy (poi vedo se metterlo periodico)
-+	// TODO: LAZY Aggiorna i token in base al tempo trascorso.
- 	b.refill()
- 
--	// Una richiesta più costosa della capacità non potrà mai essere soddisfatta.
-+	// Caso 1: il costo supera la capacità massima.
- 	if cost > b.Capacity {
- 		return false, b.Tokens, -1, nil
- 	}
- 
--	// Se i token disponibili sono insufficienti, calcola il tempo
--	// di attesa necessario per ottenere i token mancanti.
--	// (Verifica se crea troppa latenza e quindi meglio togliere il mutex da quessta operazione)
--	if b.Tokens < cost {
--		if b.RefillRate == 0 {
--			return false, b.Tokens, -1, nil
--		}
-+	// Caso 2: token sufficienti.
-+	if b.Tokens >= cost {
-+		b.Tokens -= cost
-+		return true, b.Tokens, 0, nil
-+	}
- 
--		missingTokens := cost - b.Tokens
--		waitSeconds := missingTokens / b.RefillRate
-+	// Caso 3: token insufficienti.
-+	if b.RefillRate == 0 {
-+		return false, b.Tokens, -1, nil
-+	}
- 
--		retryAfter := time.Duration(math.Ceil(
--			waitSeconds * float64(time.Second),
--		))
-+	missingTokens := cost - b.Tokens
- 
--		return false, b.Tokens, retryAfter, nil
--	}
-+	waitSeconds := missingTokens / b.RefillRate
- 
--	b.Tokens -= cost
-+	retryAfter := time.Duration(
-+		math.Ceil(waitSeconds * float64(time.Second)),
-+	)
- 
--	return true, b.Tokens, 0, nil
-+	return false, b.Tokens, retryAfter, nil
- }
- 
- /*Ho fatto si che il mutex protegge tutta l'operazione:
-diff --git a/internal/tokenbucket/bucket_test.go b/internal/tokenbucket/bucket_test.go
-index 58df4dd..5748fbe 100644
---- a/internal/tokenbucket/bucket_test.go
-+++ b/internal/tokenbucket/bucket_test.go
-@@ -1,70 +1,164 @@
- package tokenbucket
- 
- import (
-+	"errors"
- 	"testing"
- )
- 
- //TODO: da risistemare
- 
- // Testa la creazione di un nuovo bucket con parametri validi.
--func TestNewBucket(t *testing.T) {
--	bucket, err := NewBucket(10, 2)
- 
-+func TestUpdateCapacity(t *testing.T) {
-+	bucket, err := NewBucket(10, 0)
- 	if err != nil {
--		t.Fatalf("errore inatteso: %v", err)
-+		t.Fatal(err)
- 	}
- 
--	if bucket.Capacity != 10 {
--		t.Errorf("capacità attesa 10, invece %f", bucket.Capacity)
-+	err = bucket.Update(5, 0)
-+	if err != nil {
-+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
- 	}
- 
--	if bucket.Tokens != 10 {
--		t.Errorf("token attesi 10, invece %f", bucket.Tokens)
-+	bucket.mu.Lock()
-+	defer bucket.mu.Unlock()
-+
-+	if bucket.Capacity != 5 {
-+		t.Errorf("attesa capacità 5, ottenuta %f", bucket.Capacity)
-+	}
-+}
-+
-+func TestUpdateRefillRate(t *testing.T) {
-+	bucket, err := NewBucket(10, 1)
-+	if err != nil {
-+		t.Fatal(err)
- 	}
- 
--	if bucket.RefillRate != 2 {
--		t.Errorf("tasso di riempimento atteso 2, invece %f", bucket.RefillRate)
-+	err = bucket.Update(10, 5)
-+	if err != nil {
-+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
- 	}
- 
--	if bucket.LastRefill.IsZero() {
--		t.Error("LastRefill dovrebbe essere inizializzato")
-+	bucket.mu.Lock()
-+	defer bucket.mu.Unlock()
-+
-+	if bucket.RefillRate != 5 {
-+		t.Errorf("atteso refill rate 5, ottenuto %f", bucket.RefillRate)
- 	}
- }
- 
--// Testa la creazione di un bucket con capacità non valida.
--func TestNewBucketInvalidCapacity(t *testing.T) {
--	_, err := NewBucket(0, 2)
-+func TestUpdateCapacityClampsTokens(t *testing.T) {
-+	bucket, err := NewBucket(10, 0)
-+	if err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	// Portiamo i token da 10 a 9.
-+	_, _, _, err = bucket.Consume(1)
-+	if err != nil {
-+		t.Fatal(err)
-+	}
- 
--	if err == nil {
--		t.Error("atteso un errore per capacità pari a zero")
-+	// La nuova capacità è inferiore ai token attuali.
-+	err = bucket.Update(5, 0)
-+	if err != nil {
-+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
- 	}
- 
--	_, err = NewBucket(-5, 2)
-+	bucket.mu.Lock()
-+	defer bucket.mu.Unlock()
- 
--	if err == nil {
--		t.Error("atteso un errore per capacità negativa")
-+	if bucket.Tokens != 5 {
-+		t.Errorf("attesi 5 token dopo il ridimensionamento, ottenuti %f", bucket.Tokens)
- 	}
- }
- 
--// Testa la creazione di un bucket con tasso di riempimento negativo.
--func TestNewBucketNegativeRefillRate(t *testing.T) {
--	_, err := NewBucket(10, -1)
-+func TestUpdatePreservesTokensWhenBelowCapacity(t *testing.T) {
-+	bucket, err := NewBucket(10, 0)
-+	if err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	_, _, _, err = bucket.Consume(4)
-+	if err != nil {
-+		t.Fatal(err)
-+	}
- 
--	if err == nil {
--		t.Error("atteso un errore per tasso di riempimento negativo")
-+	// La nuova capacità è 8, superiore ai 6 token residui.
-+	err = bucket.Update(8, 0)
-+	if err != nil {
-+		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
-+	}
-+
-+	bucket.mu.Lock()
-+	defer bucket.mu.Unlock()
-+
-+	if bucket.Tokens != 6 {
-+		t.Errorf("attesi 6 token residui, ottenuti %f", bucket.Tokens)
- 	}
- }
- 
--// Testa la creazione di un bucket con tasso di riempimento zero.
--func TestNewBucketZeroRefillRate(t *testing.T) {
--	bucket, err := NewBucket(10, 0)
-+func TestUpdateInvalidCapacity(t *testing.T) {
-+	bucket, err := NewBucket(10, 1)
-+	if err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	err = bucket.Update(0, 1)
-+
-+	if !errors.Is(err, ErrInvalidCapacity) {
-+		t.Fatalf("atteso ErrInvalidCapacity, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestUpdateInvalidRefillRate(t *testing.T) {
-+	bucket, err := NewBucket(10, 1)
-+	if err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	err = bucket.Update(10, -1)
-+
-+	if !errors.Is(err, ErrInvalidRefillRate) {
-+		t.Fatalf("atteso ErrInvalidRefillRate, ottenuto: %v", err)
-+	}
-+}
-+
-+func TestConsumeCostExceedsCapacity(t *testing.T) {
-+	bucket, err := NewBucket(5, 1)
-+	if err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	allowed, remaining, retryAfter, err := bucket.Consume(6)
- 
- 	if err != nil {
- 		t.Fatalf("errore inatteso: %v", err)
- 	}
- 
--	if bucket.RefillRate != 0 {
--		t.Errorf("tasso di riempimento atteso 0, invece %f", bucket.RefillRate)
-+	if allowed {
-+		t.Fatal("il consumo non avrebbe dovuto essere consentito")
-+	}
-+
-+	if remaining != 5 {
-+		t.Errorf("attesi 5 token residui, ottenuti %f", remaining)
-+	}
-+
-+	if retryAfter != -1 {
-+		t.Errorf("atteso retryAfter pari a -1, ottenuto %v", retryAfter)
-+	}
-+}
-+
-+func TestConsumeInvalidCost(t *testing.T) {
-+	bucket, err := NewBucket(10, 1)
-+	if err != nil {
-+		t.Fatal(err)
-+	}
-+
-+	_, _, _, err = bucket.Consume(0)
-+
-+	if !errors.Is(err, ErrInvalidCost) {
-+		t.Fatalf("atteso ErrInvalidCost, ottenuto: %v", err)
- 	}
- }
- 
++  alerting:
++    build:
++      context: .
++      dockerfile: Dockerfile
++      target: development
++
++    container_name: token-alerting
++    working_dir: /workspace
++    command: go run ./cmd/allerting
++
++    environment:
++      RABBITMQ_URL: "amqp://tokenapp:tokenpass@rabbitmq:5672/"
++      RABBITMQ_QUEUE: "token_exhausted"
++      ALERT_THRESHOLD: "5"
++      ALERT_WINDOW: "1m"
++      ALERT_COOLDOWN: "1m"
++
++    volumes:
++      - .:/workspace
++      - go-modules:/go/pkg/mod
++      - go-build-cache:/root/.cache/go-build
++
++    depends_on:
++      rabbitmq:
++        condition: service_healthy
++
++    restart: unless-stopped
++
+   rabbitmq:
+     image: rabbitmq:4-management
+     container_name: token-rabbitmq
