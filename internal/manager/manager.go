@@ -70,8 +70,8 @@ func (m *Manager) CreateBucket(
 
 // Restituisce il bucket per un client specifico, errore se il bucket non esiste.
 func (m *Manager) getBucket(clientID string) (*managedBucket, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.mu.RLock()
+	defer m.mu.RUnlock()
 
 	bucket, exists := m.buckets[clientID]
 	if !exists {

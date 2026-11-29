@@ -1,41 +1,30 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
-	tokenbucketpb "github.com/MartorelliLuca/TokenBucketDistribuito/api/proto"
+	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/cluster"
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/gateway"
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/messaging"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
-	// Indirizzo del Token Bucket Manager.
-	managerAddr := os.Getenv("MANAGER_ADDR")
-	if managerAddr == "" {
-		managerAddr = "localhost:50051"
-	}
-
-	// Crea la connessione gRPC verso il Manager.
-	conn, err := grpc.NewClient(
-		managerAddr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-	)
+	// Carica la configurazione dei Manager.
+	managers, err := loadManagers()
 	if err != nil {
-		log.Fatalf("Error connecting to Manager: %v", err)
+		log.Fatalf("Error loading managers: %v", err)
 	}
-	defer conn.Close()
 
-	// Crea il client gRPC generato da Protobuf.
-	grpcClient := tokenbucketpb.NewTokenBucketServiceClient(conn)
-
-	// Crea l'adattatore che implementa TokenConsumer.
-	consumer := &grpcTokenConsumer{
-		client: grpcClient,
+	// Crea il consumer distribuito.
+	consumer, err := NewClusterTokenConsumer(managers)
+	if err != nil {
+		log.Fatalf("Error creating cluster consumer: %v", err)
 	}
+	defer consumer.Close()
 
 	// Legge la configurazione di RabbitMQ.
 	rabbitMQURL := os.Getenv("RABBITMQ_URL")
@@ -49,7 +38,10 @@ func main() {
 	}
 
 	// Crea il client RabbitMQ.
-	rabbitClient, err := messaging.NewRabbitMQClient(rabbitMQURL, queueName)
+	rabbitClient, err := messaging.NewRabbitMQClient(
+		rabbitMQURL,
+		queueName,
+	)
 	if err != nil {
 		log.Fatalf("Error connecting to RabbitMQ: %v", err)
 	}
@@ -65,10 +57,62 @@ func main() {
 	}
 
 	log.Println("Gateway listening on port 8080")
-	log.Printf("Connected to Manager at %s", managerAddr)
+
+	for _, manager := range managers {
+		log.Printf(
+			"Configured Manager: %s at %s",
+			manager.ID,
+			manager.Address,
+		)
+	}
 
 	if err := server.ListenAndServe(); err != nil &&
 		err != http.ErrServerClosed {
 		log.Fatalf("Error starting Gateway: %v", err)
 	}
+}
+
+func loadManagers() ([]cluster.ManagerNode, error) {
+	managersConfig := os.Getenv("MANAGERS")
+
+	// Compatibilità temporanea con la configurazione precedente.
+	if managersConfig == "" {
+		managerAddr := os.Getenv("MANAGER_ADDR")
+		if managerAddr == "" {
+			managerAddr = "localhost:50051"
+		}
+
+		return []cluster.ManagerNode{
+			{
+				ID:      "manager-1",
+				Address: managerAddr,
+			},
+		}, nil
+	}
+
+	var managers []cluster.ManagerNode
+
+	entries := strings.Split(managersConfig, ",")
+
+	for _, entry := range entries {
+		id, address, found := strings.Cut(
+			strings.TrimSpace(entry),
+			"=",
+		)
+
+		if !found || strings.TrimSpace(id) == "" ||
+			strings.TrimSpace(address) == "" {
+			return nil, fmt.Errorf(
+				"invalid manager configuration: %q",
+				entry,
+			)
+		}
+
+		managers = append(managers, cluster.ManagerNode{
+			ID:      strings.TrimSpace(id),
+			Address: strings.TrimSpace(address),
+		})
+	}
+
+	return managers, nil
 }

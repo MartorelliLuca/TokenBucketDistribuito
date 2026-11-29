@@ -1,26 +1,54 @@
 
 services:
-  manager:
+  manager-1:
     build:
       context: .
       dockerfile: Dockerfile
       target: development
-
-    container_name: token-manager
+    container_name: token-manager-1
     working_dir: /workspace
     command: go run ./cmd/manager
-
-    ports:
-      - "50051:50051"
-
     environment:
-      GRPC_PORT: "50051"
-
+      MANAGER_ID: "manager-1"
+      MANAGER_PORT: "50051"
     volumes:
       - .:/workspace
       - go-modules:/go/pkg/mod
       - go-build-cache:/root/.cache/go-build
+    restart: unless-stopped
 
+  manager-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: token-manager-2
+    working_dir: /workspace
+    command: go run ./cmd/manager
+    environment:
+      MANAGER_ID: "manager-2"
+      MANAGER_PORT: "50051"
+    volumes:
+      - .:/workspace
+      - go-modules:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    restart: unless-stopped
+
+  manager-3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: token-manager-3
+    working_dir: /workspace
+    command: go run ./cmd/manager
+    environment:
+      MANAGER_ID: "manager-3"
+      MANAGER_PORT: "50051"
+    volumes:
+      - .:/workspace
+      - go-modules:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
     restart: unless-stopped
 
   gateway:
@@ -37,17 +65,21 @@ services:
       - "8080:8080"
 
     environment:
-      MANAGER_ADDR: "manager:50051"
+      MANAGERS: "manager-1=manager-1:50051,manager-2=manager-2:50051,manager-3=manager-3:50051"
       RABBITMQ_URL: "amqp://tokenapp:tokenpass@rabbitmq:5672/"
       RABBITMQ_QUEUE: "token_exhausted"
-      
+          
     volumes:
       - .:/workspace
       - go-modules:/go/pkg/mod
       - go-build-cache:/root/.cache/go-build
 
     depends_on:
-      manager:
+      manager-1:
+        condition: service_started
+      manager-2:
+        condition: service_started
+      manager-3:
         condition: service_started
       rabbitmq:
         condition: service_healthy

@@ -2,8 +2,12 @@ package manager
 
 import (
 	"context"
+	"errors"
 
 	tokenbucketpb "github.com/MartorelliLuca/TokenBucketDistribuito/api/proto"
+	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/tokenbucket"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type GRPCServer struct {
@@ -31,7 +35,7 @@ func (s *GRPCServer) CreateBucket(
 	)
 
 	if err != nil {
-		return nil, err
+		return nil, toGRPCError(err)
 	}
 
 	return &tokenbucketpb.CreateBucketResponse{
@@ -50,7 +54,7 @@ func (s *GRPCServer) ConsumeTokens(
 	)
 
 	if err != nil {
-		return nil, err
+		return nil, toGRPCError(err)
 	}
 
 	retryAfterMs := int64(0)
@@ -81,7 +85,7 @@ func (s *GRPCServer) UpdateBucket(
 	)
 
 	if err != nil {
-		return nil, err
+		return nil, toGRPCError(err)
 	}
 
 	return &tokenbucketpb.UpdateBucketResponse{
@@ -98,10 +102,29 @@ func (s *GRPCServer) DeleteBucket(
 	err := s.manager.DeleteBucket(req.GetClientId())
 
 	if err != nil {
-		return nil, err
+		return nil, toGRPCError(err)
 	}
 
 	return &tokenbucketpb.DeleteBucketResponse{
 		Deleted: true,
 	}, nil
+}
+
+func toGRPCError(err error) error {
+	switch {
+	case errors.Is(err, ErrInvalidClientID),
+		errors.Is(err, tokenbucket.ErrInvalidCapacity),
+		errors.Is(err, tokenbucket.ErrInvalidRefillRate),
+		errors.Is(err, tokenbucket.ErrInvalidCost):
+		return status.Error(codes.InvalidArgument, err.Error())
+
+	case errors.Is(err, ErrBucketExists):
+		return status.Error(codes.AlreadyExists, err.Error())
+
+	case errors.Is(err, ErrBucketNotFound):
+		return status.Error(codes.NotFound, err.Error())
+
+	default:
+		return status.Error(codes.Internal, "internal manager error")
+	}
 }
