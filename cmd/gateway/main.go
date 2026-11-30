@@ -1,11 +1,9 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
 	"os"
-	"strings"
 
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/cluster"
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/gateway"
@@ -14,7 +12,7 @@ import (
 
 func main() {
 	// Carica la configurazione dei Manager.
-	managers, err := loadManagers()
+	managers, err := cluster.LoadManagersFromEnv()
 	if err != nil {
 		log.Fatalf("Error loading managers: %v", err)
 	}
@@ -49,11 +47,23 @@ func main() {
 
 	// Inizializza il Gateway.
 	gw := gateway.New(consumer, rabbitClient)
+	gatewayHandler := gw.Handler()
+
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		log.Printf(
+			"Request handled by Gateway %s: %s %s",
+			os.Getenv("HOSTNAME"),
+			r.Method,
+			r.URL.Path,
+		)
+
+		gatewayHandler.ServeHTTP(w, r)
+	})
 
 	// Avvia il server HTTP.
 	server := &http.Server{
 		Addr:    ":8080",
-		Handler: gw.Handler(),
+		Handler: handler,
 	}
 
 	log.Println("Gateway listening on port 8080")
@@ -70,49 +80,4 @@ func main() {
 		err != http.ErrServerClosed {
 		log.Fatalf("Error starting Gateway: %v", err)
 	}
-}
-
-func loadManagers() ([]cluster.ManagerNode, error) {
-	managersConfig := os.Getenv("MANAGERS")
-
-	// Compatibilità temporanea con la configurazione precedente.
-	if managersConfig == "" {
-		managerAddr := os.Getenv("MANAGER_ADDR")
-		if managerAddr == "" {
-			managerAddr = "localhost:50051"
-		}
-
-		return []cluster.ManagerNode{
-			{
-				ID:      "manager-1",
-				Address: managerAddr,
-			},
-		}, nil
-	}
-
-	var managers []cluster.ManagerNode
-
-	entries := strings.Split(managersConfig, ",")
-
-	for _, entry := range entries {
-		id, address, found := strings.Cut(
-			strings.TrimSpace(entry),
-			"=",
-		)
-
-		if !found || strings.TrimSpace(id) == "" ||
-			strings.TrimSpace(address) == "" {
-			return nil, fmt.Errorf(
-				"invalid manager configuration: %q",
-				entry,
-			)
-		}
-
-		managers = append(managers, cluster.ManagerNode{
-			ID:      strings.TrimSpace(id),
-			Address: strings.TrimSpace(address),
-		})
-	}
-
-	return managers, nil
 }

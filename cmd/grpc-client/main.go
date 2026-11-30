@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"flag"
+	"fmt"
 	"log"
 	"os"
 	"time"
@@ -13,65 +15,178 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
+// main è il punto di ingresso della CLI.
+// Legge il primo argomento come comando ("create" | "consume")
+// e delega alla funzione corrispondente.
 func main() {
-
-	managers := []cluster.ManagerNode{
-		{ID: "manager-1", Address: "manager-1:50051"},
-		{ID: "manager-2", Address: "manager-2:50051"},
-		{ID: "manager-3", Address: "manager-3:50051"},
+	// os.Args[0] è il percorso del binario, os.Args[1] è il comando.
+	if len(os.Args) < 2 {
+		printUsage()
+		os.Exit(1)
 	}
 
-	// Identificativo del client.
-	clientID := os.Getenv("CLIENT_ID")
-	if clientID == "" {
-		clientID = "client-123"
+	command := os.Args[1]
+
+	switch command {
+	case "create":
+		// Esempio: --client-id foo --capacity 10 --refill-rate 2
+		if err := createBucket(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+	case "consume":
+		// Esempio: --client-id foo --cost 2
+		if err := consumeTokens(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+	default:
+		printUsage()
+		os.Exit(1)
+	}
+}
+
+func createBucket(args []string) error {
+	// 1. Parsa i flag della riga di comando.
+	flags := flag.NewFlagSet("create", flag.ContinueOnError)
+
+	clientID := flags.String("client-id", defaultClientID(), "Identificativo del client")
+	capacity := flags.Float64("capacity", 5, "Capacità massima del bucket")
+	refillRate := flags.Float64("refill-rate", 0, "Token aggiunti al secondo")
+
+	if err := flags.Parse(args); err != nil {
+		return err
 	}
 
-	// Selezione deterministica del Manager responsabile.
-	manager, err := cluster.SelectManager(managers, clientID)
+	//  2. Determina quale ManagerNode è responsabile per il clientID e apre una connessione gRPC a quel nodo.
+	client, conn, manager, err := connectToManager(*clientID)
 	if err != nil {
-		log.Fatalf("Errore nella selezione del Manager: %v", err)
+		return err
 	}
-
-	log.Printf("Client %s assegnato a %s (%s)", clientID, manager.ID, manager.Address)
-
-	// Connessione gRPC al Manager selezionato.
-	conn, err := grpc.NewClient(manager.Address, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		log.Fatalf("Errore nella creazione della connessione: %v", err)
-	}
-	// La connessione verrà chiusa quando termina main
 	defer conn.Close()
 
-	// Creazione del client gRPC generato da Protobuf
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// 3.Creazione del Bucket.
+	response, err := client.CreateBucket(ctx, &tokenbucketpb.CreateBucketRequest{
+		ClientId:   *clientID,
+		Capacity:   *capacity,
+		RefillRate: *refillRate,
+	})
+	if err != nil {
+		return fmt.Errorf("errore nella creazione del bucket: %w", err)
+	}
+
+	// 4. Stampa quale manager ha gestito la richiesta e se il bucket è stato effettivamente creato o già esistente.
+	log.Printf("Manager responsabile: %s", manager.ID)
+	log.Printf("Bucket creato: %t", response.GetCreated())
+
+	return nil
+}
+
+// Consuma token dal bucket del client specificato.
+func consumeTokens(args []string) error {
+	// 1. Parsa i flag della CLI.
+	flags := flag.NewFlagSet("consume", flag.ContinueOnError)
+
+	clientID := flags.String("client-id", defaultClientID(), "Identificativo del client")
+	cost := flags.Float64("cost", 1, "Costo della richiesta in token")
+
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+
+	// 2. Determina quale ManagerNode è responsabile per il clientID e apre una connessione gRPC a quel nodo.
+	client, conn, manager, err := connectToManager(*clientID)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// 3. Invia la richiesta di consumo token al Manager responsabile.
+	response, err := client.ConsumeTokens(ctx, &tokenbucketpb.ConsumeRequest{
+		ClientId: *clientID,
+		Cost:     *cost,
+	})
+	if err != nil {
+		return fmt.Errorf("errore nel consumo dei token: %w", err)
+	}
+
+	log.Printf("Manager responsabile: %s", manager.ID)
+	log.Printf("Richiesta consentita: %t", response.GetAllowed())
+	log.Printf("Token residui: %.2f", response.GetRemainingTokens())
+	log.Printf("Retry dopo: %d ms", response.GetRetryAfterMs())
+
+	return nil
+}
+
+// Risolve il routing e stabilisce la connessione gRPC.
+func connectToManager(clientID string) (
+	tokenbucketpb.TokenBucketServiceClient,
+	*grpc.ClientConn,
+	cluster.ManagerNode,
+	error,
+) {
+	// Carica la configurazione condivisa dei Manager.
+	managers, err := cluster.LoadManagersFromEnv()
+	if err != nil {
+		return nil, nil, cluster.ManagerNode{},
+			fmt.Errorf("errore nel caricamento dei Manager: %w", err)
+	}
+
+	// Seleziona il Manager responsabile del client.
+	manager, err := cluster.SelectManager(managers, clientID)
+	if err != nil {
+		return nil, nil, cluster.ManagerNode{}, err
+	}
+
+	log.Printf(
+		"Client %s assegnato a %s (%s)",
+		clientID,
+		manager.ID,
+		manager.Address,
+	)
+
+	// Crea la connessione gRPC.
+	conn, err := grpc.NewClient(
+		manager.Address,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		return nil, nil, cluster.ManagerNode{},
+			fmt.Errorf("errore nella connessione al Manager: %w", err)
+	}
+
 	client := tokenbucketpb.NewTokenBucketServiceClient(conn)
 
-	// Creazione di un contesto di 5 sec
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel() // Rilascia le risorse associate al context quando termina main
+	return client, conn, manager, nil
+}
 
-	// 1. Creazione del bucket.
-	createResponse, err := client.CreateBucket(ctx, &tokenbucketpb.CreateBucketRequest{
-		ClientId:   clientID,
-		Capacity:   5,
-		RefillRate: 0,
-	})
-	if err != nil {
-		log.Fatalf("Errore nella creazione del bucket: %v", err)
+func defaultClientID() string {
+	clientID := os.Getenv("CLIENT_ID")
+	if clientID == "" {
+		return "client-123"
 	}
+	return clientID
+}
 
-	log.Printf("Bucket creato: %t", createResponse.GetCreated())
+func printUsage() {
+	fmt.Println(`Utilizzo:
+	go run ./cmd/grpc-client create [opzioni]
+	go run ./cmd/grpc-client consume [opzioni]
 
-	// 2. Consumo dei token.
-	consumeResponse, err := client.ConsumeTokens(ctx, &tokenbucketpb.ConsumeRequest{
-		ClientId: clientID,
-		Cost:     1,
-	})
-	if err != nil {
-		log.Fatalf("Errore nel consumo dei token: %v", err)
-	}
+	Operazioni:
 
-	log.Printf("Richiesta consentita: %t", consumeResponse.GetAllowed())
-	log.Printf("Token residui: %.2f", consumeResponse.GetRemainingTokens())
-	log.Printf("Retry dopo: %d ms", consumeResponse.GetRetryAfterMs())
+	create:
+		--client-id    Identificativo del client
+		--capacity     Capacità massima del bucket (default: 5)
+		--refill-rate  Token aggiunti al secondo (default: 0)
+
+	consume:
+		--client-id    Identificativo del client
+		--cost         Costo della richiesta (default: 1)
+
+	È possibile specificare CLIENT_ID anche tramite variabile d'ambiente.`)
 }
