@@ -16,9 +16,18 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// grpcTokenConsumer comunica con un singolo Manager.
+const managerRPCTimeout = 2 * time.Second
+
 type grpcTokenConsumer struct {
-	client tokenbucketpb.TokenBucketServiceClient
+	client tokenBucketRPC
+}
+
+type tokenBucketRPC interface {
+	ConsumeTokens(
+		ctx context.Context,
+		in *tokenbucketpb.ConsumeRequest,
+		opts ...grpc.CallOption,
+	) (*tokenbucketpb.ConsumeResponse, error)
 }
 
 func (c *grpcTokenConsumer) Consume(
@@ -46,10 +55,11 @@ func (c *grpcTokenConsumer) Consume(
 // ClusterTokenConsumer seleziona il Manager responsabile
 // e inoltra la richiesta al relativo client gRPC.
 type ClusterTokenConsumer struct {
-	managers []cluster.ManagerNode
-	clients  map[string]*grpcTokenConsumer
-	conns    []*grpc.ClientConn
-	breakers map[string]*circuitbreaker.CircuitBreaker
+	managers   []cluster.ManagerNode
+	clients    map[string]*grpcTokenConsumer
+	conns      []*grpc.ClientConn
+	breakers   map[string]*circuitbreaker.CircuitBreaker
+	rpcTimeout time.Duration
 }
 
 func NewClusterTokenConsumer(
@@ -66,9 +76,10 @@ func NewClusterTokenConsumer(
 	}
 
 	consumer := &ClusterTokenConsumer{
-		managers: managers,
-		clients:  make(map[string]*grpcTokenConsumer),
-		breakers: make(map[string]*circuitbreaker.CircuitBreaker),
+		managers:   managers,
+		clients:    make(map[string]*grpcTokenConsumer),
+		breakers:   make(map[string]*circuitbreaker.CircuitBreaker),
+		rpcTimeout: managerRPCTimeout,
 	}
 
 	for _, manager := range managers {
@@ -152,8 +163,12 @@ func (c *ClusterTokenConsumer) Consume(
 		)
 	}
 
-	//Chiamata gRPC
-	result, err := client.Consume(ctx, clientID, cost)
+	// Imposta un timeout per la comunicazione con il Manager.
+	rpcCtx, cancel := context.WithTimeout(ctx, c.rpcTimeout)
+	defer cancel()
+
+	// Chiamata gRPC.
+	result, err := client.Consume(rpcCtx, clientID, cost)
 
 	// Gestisce il risultato della chiamata
 	if err != nil {

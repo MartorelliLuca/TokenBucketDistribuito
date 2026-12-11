@@ -59,7 +59,7 @@ services:
     working_dir: /workspace
     command: go run ./cmd/gateway
     environment:
-      MANAGERS: "manager-1=manager-1:50051,manager-2=manager-2:50051,manager-3=manager-3:50051"
+      MANAGERS: "${MANAGERS:?MANAGERS must be set by up.sh}"
       RABBITMQ_URL: "amqp://tokenapp:tokenpass@rabbitmq:5672/"
       RABBITMQ_QUEUE: "token_exhausted"
     volumes:

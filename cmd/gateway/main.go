@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/cluster"
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/gateway"
@@ -62,8 +63,12 @@ func main() {
 
 	// Avvia il server HTTP.
 	server := &http.Server{
-		Addr:    ":8080",
-		Handler: handler,
+		Addr:              ":8080",
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      5 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	log.Println("Gateway listening on port 8080")

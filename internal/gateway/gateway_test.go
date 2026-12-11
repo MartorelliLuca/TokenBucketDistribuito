@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/circuitbreaker"
 )
 
 type fakeTokenConsumer struct {
@@ -159,6 +161,33 @@ func TestUsersHandlerInvalidMethod(t *testing.T) {
 
 	if consumer.called {
 		t.Error("TokenConsumer should not be called")
+	}
+}
+
+func TestUsersHandlerCircuitBreakerOpen(t *testing.T) {
+	consumer := &fakeTokenConsumer{
+		err: circuitbreaker.ErrCircuitOpen,
+	}
+
+	gateway := New(consumer)
+
+	req := httptest.NewRequest("GET", "/api/users", nil)
+	req.Header.Set("X-Client-ID", "client-123")
+
+	rec := httptest.NewRecorder()
+
+	gateway.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf(
+			"expected status %d, got %d",
+			http.StatusServiceUnavailable,
+			rec.Code,
+		)
+	}
+
+	if !consumer.called {
+		t.Fatal("expected TokenConsumer to be called")
 	}
 }
 
