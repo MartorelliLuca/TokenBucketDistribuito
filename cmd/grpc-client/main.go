@@ -49,8 +49,9 @@ func createBucket(args []string) error {
 	flags := flag.NewFlagSet("create", flag.ContinueOnError)
 
 	clientID := flags.String("client-id", defaultClientID(), "Identificativo del client")
-	capacity := flags.Float64("capacity", 5, "Capacità massima del bucket")
-	refillRate := flags.Float64("refill-rate", 0, "Token aggiunti al secondo")
+	capacity := flags.Int64("capacity", 5, "Capacità massima del bucket")
+	refillAmount := flags.Int64("refill-amount", 0, "Token aggiunti a ogni intervallo")
+	refillPeriod := flags.Duration("refill-period", 0, "Intervallo di refill (es. 30s, 1m)")
 
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -68,9 +69,10 @@ func createBucket(args []string) error {
 
 	// 3.Creazione del Bucket.
 	response, err := client.CreateBucket(ctx, &tokenbucketpb.CreateBucketRequest{
-		ClientId:   *clientID,
-		Capacity:   *capacity,
-		RefillRate: *refillRate,
+		ClientId:       *clientID,
+		Capacity:       *capacity,
+		RefillAmount:   *refillAmount,
+		RefillPeriodNs: int64(*refillPeriod),
 	})
 	if err != nil {
 		return fmt.Errorf("errore nella creazione del bucket: %w", err)
@@ -89,7 +91,7 @@ func consumeTokens(args []string) error {
 	flags := flag.NewFlagSet("consume", flag.ContinueOnError)
 
 	clientID := flags.String("client-id", defaultClientID(), "Identificativo del client")
-	cost := flags.Float64("cost", 1, "Costo della richiesta in token")
+	cost := flags.Int64("cost", 1, "Costo della richiesta in token")
 
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -116,7 +118,7 @@ func consumeTokens(args []string) error {
 
 	log.Printf("Manager responsabile: %s", manager.ID)
 	log.Printf("Richiesta consentita: %t", response.GetAllowed())
-	log.Printf("Token residui: %.2f", response.GetRemainingTokens())
+	log.Printf("Token residui: %d", response.GetRemainingTokens())
 	log.Printf("Retry dopo: %d ms", response.GetRetryAfterMs())
 
 	return nil
@@ -180,13 +182,14 @@ func printUsage() {
 	Operazioni:
 
 	create:
-		--client-id    Identificativo del client
-		--capacity     Capacità massima del bucket (default: 5)
-		--refill-rate  Token aggiunti al secondo (default: 0)
+    --client-id       Identificativo del client
+    --capacity        Capacità massima del bucket (default: 5)
+    --refill-amount   Token aggiunti a ogni intervallo (default: 0)
+    --refill-period   Intervallo di refill, ad esempio 1m (default: 0)
 
 	consume:
-		--client-id    Identificativo del client
-		--cost         Costo della richiesta (default: 1)
+		--client-id       Identificativo del client
+		--cost            Costo della richiesta (default: 1)
 
 	È possibile specificare CLIENT_ID anche tramite variabile d'ambiente.`)
 }

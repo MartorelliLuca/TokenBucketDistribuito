@@ -15,13 +15,13 @@ type fakeTokenConsumer struct {
 	err      error
 	called   bool
 	clientID string
-	cost     float64
+	cost     int64
 }
 
 func (f *fakeTokenConsumer) Consume(
 	ctx context.Context,
 	clientID string,
-	cost float64,
+	cost int64,
 ) (ConsumeResult, error) {
 	f.called = true
 	f.clientID = clientID
@@ -62,7 +62,7 @@ func TestUsersHandlerAllowed(t *testing.T) {
 	}
 
 	if consumer.cost != 1 {
-		t.Errorf("expected cost 1, got %f", consumer.cost)
+		t.Errorf("expected cost 1, got %d", consumer.cost)
 	}
 }
 
@@ -70,7 +70,7 @@ func TestUsersHandlerInsufficientTokens(t *testing.T) {
 	consumer := &fakeTokenConsumer{
 		result: ConsumeResult{
 			Allowed:         false,
-			RemainingTokens: 0.5,
+			RemainingTokens: 0,
 			RetryAfterMs:    1500,
 		},
 	}
@@ -218,7 +218,7 @@ func TestProductsHandlerAllowed(t *testing.T) {
 	}
 
 	if consumer.cost != 2 {
-		t.Errorf("expected cost 2, got %f", consumer.cost)
+		t.Errorf("expected cost 2, got %d", consumer.cost)
 	}
 }
 
@@ -249,6 +249,6 @@ func TestOrdersHandlerAllowed(t *testing.T) {
 	}
 
 	if consumer.cost != 5 {
-		t.Errorf("expected cost 5, got %f", consumer.cost)
+		t.Errorf("expected cost 5, got %d", consumer.cost)
 	}
 }

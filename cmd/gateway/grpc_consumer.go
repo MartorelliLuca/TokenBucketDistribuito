@@ -33,7 +33,7 @@ type tokenBucketRPC interface {
 func (c *grpcTokenConsumer) Consume(
 	ctx context.Context,
 	clientID string,
-	cost float64,
+	cost int64,
 ) (gateway.ConsumeResult, error) {
 
 	response, err := c.client.ConsumeTokens(ctx, &tokenbucketpb.ConsumeRequest{
@@ -126,7 +126,7 @@ func NewClusterTokenConsumer(
 func (c *ClusterTokenConsumer) Consume(
 	ctx context.Context,
 	clientID string,
-	cost float64,
+	cost int64,
 ) (gateway.ConsumeResult, error) {
 
 	// Seleziona il Manager responsabile del client

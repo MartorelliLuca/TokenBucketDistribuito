@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"time"
 
 	tokenbucketpb "github.com/MartorelliLuca/TokenBucketDistribuito/api/proto"
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/tokenbucket"
@@ -31,7 +32,8 @@ func (s *GRPCServer) CreateBucket(
 	err := s.manager.CreateBucket(
 		req.GetClientId(),
 		req.GetCapacity(),
-		req.GetRefillRate(),
+		req.GetRefillAmount(),
+		time.Duration(req.GetRefillPeriodNs()),
 	)
 
 	if err != nil {
@@ -81,7 +83,8 @@ func (s *GRPCServer) UpdateBucket(
 	err := s.manager.UpdateBucket(
 		req.GetClientId(),
 		req.GetCapacity(),
-		req.GetRefillRate(),
+		req.GetRefillAmount(),
+		time.Duration(req.GetRefillPeriodNs()),
 	)
 
 	if err != nil {
@@ -114,8 +117,10 @@ func toGRPCError(err error) error {
 	switch {
 	case errors.Is(err, ErrInvalidClientID),
 		errors.Is(err, tokenbucket.ErrInvalidCapacity),
-		errors.Is(err, tokenbucket.ErrInvalidRefillRate),
+		errors.Is(err, tokenbucket.ErrInvalidRefillAmount),
+		errors.Is(err, tokenbucket.ErrInvalidRefillPeriod),
 		errors.Is(err, tokenbucket.ErrInvalidCost):
+
 		return status.Error(codes.InvalidArgument, err.Error())
 
 	case errors.Is(err, ErrBucketExists):

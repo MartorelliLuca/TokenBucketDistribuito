@@ -42,14 +42,19 @@ func NewManager() *Manager {
 // Crea un nuovo bucket per un client specifico. Restituisce un errore se il bucket esiste già o se i parametri non sono validi.
 func (m *Manager) CreateBucket(
 	clientID string,
-	capacity float64,
-	refillRate float64,
+	capacity int64,
+	refillAmount int64,
+	refillPeriod time.Duration,
 ) error {
 	if clientID == "" {
 		return ErrInvalidClientID
 	}
 
-	bucket, err := tokenbucket.NewBucket(capacity, refillRate)
+	bucket, err := tokenbucket.NewBucket(
+		capacity,
+		refillAmount,
+		refillPeriod,
+	)
 	if err != nil {
 		return err
 	}
@@ -84,8 +89,8 @@ func (m *Manager) getBucket(clientID string) (*managedBucket, error) {
 // Permette al Manager di recuperare il bucket del client e restituisce anche i token residui e il tempo di attesa.
 func (m *Manager) Consume(
 	clientID string,
-	cost float64,
-) (bool, float64, time.Duration, error) {
+	cost int64,
+) (bool, int64, time.Duration, error) {
 
 	m.mu.RLock()
 
@@ -129,8 +134,9 @@ func (m *Manager) DeleteBucket(clientID string) error {
 
 func (m *Manager) UpdateBucket(
 	clientID string,
-	capacity float64,
-	refillRate float64,
+	capacity int64,
+	refillAmount int64,
+	refillPeriod time.Duration,
 ) error {
 
 	m.mu.Lock()
@@ -145,5 +151,9 @@ func (m *Manager) UpdateBucket(
 	entry.mu.Lock()
 	defer entry.mu.Unlock()
 
-	return entry.bucket.Update(capacity, refillRate)
+	return entry.bucket.Update(
+		capacity,
+		refillAmount,
+		refillPeriod,
+	)
 }

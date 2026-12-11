@@ -3,6 +3,7 @@ package tokenbucket
 import (
 	"errors"
 	"testing"
+	"time"
 )
 
 //TODO: da risistemare
@@ -10,12 +11,12 @@ import (
 // Testa la creazione di un nuovo bucket con parametri validi.
 
 func TestUpdateCapacity(t *testing.T) {
-	bucket, err := NewBucket(10, 0)
+	bucket, err := NewBucket(10, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	err = bucket.Update(5, 0)
+	err = bucket.Update(5, 0, 0)
 	if err != nil {
 		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
 	}
@@ -24,17 +25,17 @@ func TestUpdateCapacity(t *testing.T) {
 	defer bucket.mu.Unlock()
 
 	if bucket.Capacity != 5 {
-		t.Errorf("attesa capacità 5, ottenuta %f", bucket.Capacity)
+		t.Errorf("attesa capacità 5, ottenuta %d", bucket.Capacity)
 	}
 }
 
 func TestUpdateRefillRate(t *testing.T) {
-	bucket, err := NewBucket(10, 1)
+	bucket, err := NewBucket(10, 1, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	err = bucket.Update(10, 5)
+	err = bucket.Update(10, 5, time.Second)
 	if err != nil {
 		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
 	}
@@ -42,13 +43,18 @@ func TestUpdateRefillRate(t *testing.T) {
 	bucket.mu.Lock()
 	defer bucket.mu.Unlock()
 
-	if bucket.RefillRate != 5 {
-		t.Errorf("atteso refill rate 5, ottenuto %f", bucket.RefillRate)
+	if bucket.RefillAmount != 5 {
+		t.Errorf("atteso refill amount 5, ottenuto %d", bucket.RefillAmount)
+	}
+
+	if bucket.RefillPeriod != time.Second {
+		t.Errorf("atteso refill period %v, ottenuto %v",
+			time.Second, bucket.RefillPeriod)
 	}
 }
 
 func TestUpdateCapacityClampsTokens(t *testing.T) {
-	bucket, err := NewBucket(10, 0)
+	bucket, err := NewBucket(10, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +66,7 @@ func TestUpdateCapacityClampsTokens(t *testing.T) {
 	}
 
 	// La nuova capacità è inferiore ai token attuali.
-	err = bucket.Update(5, 0)
+	err = bucket.Update(5, 0, 0)
 	if err != nil {
 		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
 	}
@@ -69,12 +75,12 @@ func TestUpdateCapacityClampsTokens(t *testing.T) {
 	defer bucket.mu.Unlock()
 
 	if bucket.Tokens != 5 {
-		t.Errorf("attesi 5 token dopo il ridimensionamento, ottenuti %f", bucket.Tokens)
+		t.Errorf("attesi 5 token dopo il ridimensionamento, ottenuti %d", bucket.Tokens)
 	}
 }
 
 func TestUpdatePreservesTokensWhenBelowCapacity(t *testing.T) {
-	bucket, err := NewBucket(10, 0)
+	bucket, err := NewBucket(10, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +91,7 @@ func TestUpdatePreservesTokensWhenBelowCapacity(t *testing.T) {
 	}
 
 	// La nuova capacità è 8, superiore ai 6 token residui.
-	err = bucket.Update(8, 0)
+	err = bucket.Update(8, 0, 0)
 	if err != nil {
 		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
 	}
@@ -94,17 +100,17 @@ func TestUpdatePreservesTokensWhenBelowCapacity(t *testing.T) {
 	defer bucket.mu.Unlock()
 
 	if bucket.Tokens != 6 {
-		t.Errorf("attesi 6 token residui, ottenuti %f", bucket.Tokens)
+		t.Errorf("attesi 6 token residui, ottenuti %d", bucket.Tokens)
 	}
 }
 
 func TestUpdateInvalidCapacity(t *testing.T) {
-	bucket, err := NewBucket(10, 1)
+	bucket, err := NewBucket(10, 1, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	err = bucket.Update(0, 1)
+	err = bucket.Update(0, 1, time.Second)
 
 	if !errors.Is(err, ErrInvalidCapacity) {
 		t.Fatalf("atteso ErrInvalidCapacity, ottenuto: %v", err)
@@ -112,20 +118,20 @@ func TestUpdateInvalidCapacity(t *testing.T) {
 }
 
 func TestUpdateInvalidRefillRate(t *testing.T) {
-	bucket, err := NewBucket(10, 1)
+	bucket, err := NewBucket(10, 1, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	err = bucket.Update(10, -1)
+	err = bucket.Update(10, -1, time.Second)
 
-	if !errors.Is(err, ErrInvalidRefillRate) {
-		t.Fatalf("atteso ErrInvalidRefillRate, ottenuto: %v", err)
+	if !errors.Is(err, ErrInvalidRefillAmount) {
+		t.Fatalf("atteso ErrInvalidRefillAmount, ottenuto: %v", err)
 	}
 }
 
 func TestConsumeCostExceedsCapacity(t *testing.T) {
-	bucket, err := NewBucket(5, 1)
+	bucket, err := NewBucket(5, 1, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +147,7 @@ func TestConsumeCostExceedsCapacity(t *testing.T) {
 	}
 
 	if remaining != 5 {
-		t.Errorf("attesi 5 token residui, ottenuti %f", remaining)
+		t.Errorf("attesi 5 token residui, ottenuti %d", remaining)
 	}
 
 	if retryAfter != -1 {
@@ -150,7 +156,7 @@ func TestConsumeCostExceedsCapacity(t *testing.T) {
 }
 
 func TestConsumeInvalidCost(t *testing.T) {
-	bucket, err := NewBucket(10, 1)
+	bucket, err := NewBucket(10, 1, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,6 +165,19 @@ func TestConsumeInvalidCost(t *testing.T) {
 
 	if !errors.Is(err, ErrInvalidCost) {
 		t.Fatalf("atteso ErrInvalidCost, ottenuto: %v", err)
+	}
+}
+
+func TestUpdateInvalidRefillPeriod(t *testing.T) {
+	bucket, err := NewBucket(10, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = bucket.Update(10, 0, -time.Second)
+
+	if !errors.Is(err, ErrInvalidRefillPeriod) {
+		t.Fatalf("atteso ErrInvalidRefillPeriod, ottenuto: %v", err)
 	}
 }
 

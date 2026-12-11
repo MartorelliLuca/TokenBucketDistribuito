@@ -1,6 +1,8 @@
-/* File di Protocol Buffers (Protobuf) che funge da contratto di comunicazione
- * tra l'Edge Token Gateway (il client RPC)
- * e il Token Bucket Manager (il server RPC) tramite il framework gRPC.*/
+/*
+ * File di Protocol Buffers (Protobuf) che definisce il contratto
+ * di comunicazione tra Edge Token Gateway e Token Bucket Manager
+ * tramite gRPC.
+ */
 
 syntax = "proto3";
 
@@ -14,14 +16,19 @@ service TokenBucketService {
 
     // Verifica e consuma i token necessari per una richiesta.
     rpc ConsumeTokens(ConsumeRequest) returns (ConsumeResponse);
+
+    // Aggiorna la configurazione di un bucket.
     rpc UpdateBucket(UpdateBucketRequest) returns (UpdateBucketResponse);
+
+    // Elimina un bucket.
     rpc DeleteBucket(DeleteBucketRequest) returns (DeleteBucketResponse);
 }
 
 message CreateBucketRequest {
     string client_id = 1;
-    double capacity = 2;
-    double refill_rate = 3;
+    int64 capacity = 2;
+    int64 refill_amount = 3;
+    int64 refill_period_ns = 4;
 }
 
 message CreateBucketResponse {
@@ -30,43 +37,30 @@ message CreateBucketResponse {
 
 message ConsumeRequest {
     string client_id = 1;
-    double cost = 2;
+    int64 cost = 2;
 }
 
 message ConsumeResponse {
     bool allowed = 1;
-    double remaining_tokens = 2;
+    int64 remaining_tokens = 2;
     int64 retry_after_ms = 3;
 }
 
 message UpdateBucketRequest {
     string client_id = 1;
-    double capacity = 2;
-    double refill_rate = 3;
-}message UpdateBucketResponse {
-  bool updated = 1;
+    int64 capacity = 2;
+    int64 refill_amount = 3;
+    int64 refill_period_ns = 4;
 }
 
-// Richiesta di eliminazione di un bucket
+message UpdateBucketResponse {
+    bool updated = 1;
+}
+
 message DeleteBucketRequest {
-  string client_id = 1;
+    string client_id = 1;
 }
 
 message DeleteBucketResponse {
-  bool deleted = 1;
+    bool deleted = 1;
 }
-
-
-/* Pipeline
- *
- * Esegue il compilatore Protobuf per generare il codice Go e gRPC.
- * 
- * Usage:
- * protoc \                                                                       -- 
- --proto_path=. \                                                               -- Cerca i file .proto partendo dalla directory corrente.
- --go_out=. \                                                                   -- Genera le strutture Go dei messaggi Protobuf.
- --go_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \             -- Rimuove il prefisso del modulo dal percorso generato.
- --go-grpc_out=. \                                                              -- Genera le interfacce e il codice gRPC.
- --go-grpc_opt=module=github.com/MartorelliLuca/TokenBucketDistribuito \        -- Applica la stessa regola al codice gRPC.
- api/proto/token_bucket.proto
- */

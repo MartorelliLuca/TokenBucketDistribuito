@@ -4,6 +4,7 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/tokenbucket"
 )
@@ -31,7 +32,7 @@ func TestNewManager(t *testing.T) {
 func TestCreateBucket(t *testing.T) {
 	m := NewManager()
 
-	err := m.CreateBucket("client-1", 10, 2)
+	err := m.CreateBucket("client-1", 10, 2, time.Second)
 	if err != nil {
 		t.Fatalf("CreateBucket() ha restituito un errore inatteso: %v", err)
 	}
@@ -49,7 +50,7 @@ func TestCreateBucket(t *testing.T) {
 func TestCreateBucketEmptyClientID(t *testing.T) {
 	m := NewManager()
 
-	err := m.CreateBucket("", 10, 2)
+	err := m.CreateBucket("", 10, 2, time.Second)
 
 	if !errors.Is(err, ErrInvalidClientID) {
 		t.Fatalf("atteso ErrInvalidClientID, ottenuto: %v", err)
@@ -59,11 +60,11 @@ func TestCreateBucketEmptyClientID(t *testing.T) {
 func TestCreateBucketDuplicate(t *testing.T) {
 	m := NewManager()
 
-	if err := m.CreateBucket("client-1", 10, 2); err != nil {
+	if err := m.CreateBucket("client-1", 10, 2, time.Second); err != nil {
 		t.Fatalf("prima creazione fallita: %v", err)
 	}
 
-	err := m.CreateBucket("client-1", 20, 5)
+	err := m.CreateBucket("client-1", 20, 5, time.Second)
 
 	if !errors.Is(err, ErrBucketExists) {
 		t.Fatalf("atteso ErrBucketExists, ottenuto: %v", err)
@@ -73,7 +74,7 @@ func TestCreateBucketDuplicate(t *testing.T) {
 func TestCreateBucketInvalidCapacity(t *testing.T) {
 	m := NewManager()
 
-	err := m.CreateBucket("client-1", 0, 2)
+	err := m.CreateBucket("client-1", 0, 2, time.Second)
 
 	if !errors.Is(err, tokenbucket.ErrInvalidCapacity) {
 		t.Fatalf("atteso ErrInvalidCapacity, ottenuto: %v", err)
@@ -83,10 +84,10 @@ func TestCreateBucketInvalidCapacity(t *testing.T) {
 func TestCreateBucketInvalidRefillRate(t *testing.T) {
 	m := NewManager()
 
-	err := m.CreateBucket("client-1", 10, -1)
+	err := m.CreateBucket("client-1", 10, -1, time.Second)
 
-	if !errors.Is(err, tokenbucket.ErrInvalidRefillRate) {
-		t.Fatalf("atteso ErrInvalidRefillRate, ottenuto: %v", err)
+	if !errors.Is(err, tokenbucket.ErrInvalidRefillAmount) {
+		t.Fatalf("atteso ErrInvalidRefillAmount, ottenuto: %v", err)
 	}
 }
 
@@ -103,7 +104,7 @@ func TestGetBucketNotFound(t *testing.T) {
 func TestConsume(t *testing.T) {
 	m := NewManager()
 
-	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+	if err := m.CreateBucket("client-1", 10, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -118,7 +119,7 @@ func TestConsume(t *testing.T) {
 	}
 
 	if remaining != 7 {
-		t.Errorf("attesi 7 token residui, ottenuti %f", remaining)
+		t.Errorf("attesi 7 token residui, ottenuti %d", remaining)
 	}
 
 	if retryAfter != 0 {
@@ -129,7 +130,7 @@ func TestConsume(t *testing.T) {
 func TestConsumeInsufficientTokens(t *testing.T) {
 	m := NewManager()
 
-	if err := m.CreateBucket("client-1", 5, 0); err != nil {
+	if err := m.CreateBucket("client-1", 5, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -144,7 +145,7 @@ func TestConsumeInsufficientTokens(t *testing.T) {
 	}
 
 	if remaining != 5 {
-		t.Errorf("i token non dovrebbero essere consumati: attesi 5, ottenuti %f", remaining)
+		t.Errorf("i token non dovrebbero essere consumati: attesi 5, ottenuti %d", remaining)
 	}
 
 	if retryAfter != -1 {
@@ -162,7 +163,7 @@ func TestConsumeBucketNotFound(t *testing.T) {
 	}
 
 	if allowed || remaining != 0 || retryAfter != 0 {
-		t.Errorf("valori inattesi: allowed=%v remaining=%f retryAfter=%v",
+		t.Errorf("valori inattesi: allowed=%v remaining=%d retryAfter=%v",
 			allowed, remaining, retryAfter)
 	}
 }
@@ -170,7 +171,7 @@ func TestConsumeBucketNotFound(t *testing.T) {
 func TestConsumeInvalidCost(t *testing.T) {
 	m := NewManager()
 
-	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+	if err := m.CreateBucket("client-1", 10, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -184,11 +185,11 @@ func TestConsumeInvalidCost(t *testing.T) {
 func TestUpdateBucket(t *testing.T) {
 	m := NewManager()
 
-	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+	if err := m.CreateBucket("client-1", 10, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 
-	err := m.UpdateBucket("client-1", 5, 0)
+	err := m.UpdateBucket("client-1", 5, 0, 0)
 	if err != nil {
 		t.Fatalf("UpdateBucket() ha restituito un errore inatteso: %v", err)
 	}
@@ -205,7 +206,7 @@ func TestUpdateBucket(t *testing.T) {
 	}
 
 	if remaining != 5 {
-		t.Errorf("attesi 5 token residui dopo l'aggiornamento, ottenuti %f", remaining)
+		t.Errorf("attesi 5 token residui dopo l'aggiornamento, ottenuti %d", remaining)
 	}
 
 	if retryAfter != -1 {
@@ -216,7 +217,7 @@ func TestUpdateBucket(t *testing.T) {
 func TestUpdateBucketNotFound(t *testing.T) {
 	m := NewManager()
 
-	err := m.UpdateBucket("client-inesistente", 10, 1)
+	err := m.UpdateBucket("client-inesistente", 10, 1, time.Second)
 
 	if !errors.Is(err, ErrBucketNotFound) {
 		t.Fatalf("atteso ErrBucketNotFound, ottenuto: %v", err)
@@ -226,11 +227,11 @@ func TestUpdateBucketNotFound(t *testing.T) {
 func TestUpdateBucketInvalidCapacity(t *testing.T) {
 	m := NewManager()
 
-	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+	if err := m.CreateBucket("client-1", 10, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 
-	err := m.UpdateBucket("client-1", 0, 1)
+	err := m.UpdateBucket("client-1", 0, 1, time.Second)
 
 	if !errors.Is(err, tokenbucket.ErrInvalidCapacity) {
 		t.Fatalf("atteso ErrInvalidCapacity, ottenuto: %v", err)
@@ -240,21 +241,21 @@ func TestUpdateBucketInvalidCapacity(t *testing.T) {
 func TestUpdateBucketInvalidRefillRate(t *testing.T) {
 	m := NewManager()
 
-	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+	if err := m.CreateBucket("client-1", 10, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 
-	err := m.UpdateBucket("client-1", 10, -1)
+	err := m.UpdateBucket("client-1", 10, -1, time.Second)
 
-	if !errors.Is(err, tokenbucket.ErrInvalidRefillRate) {
-		t.Fatalf("atteso ErrInvalidRefillRate, ottenuto: %v", err)
+	if !errors.Is(err, tokenbucket.ErrInvalidRefillAmount) {
+		t.Fatalf("atteso ErrInvalidRefillAmount, ottenuto: %v", err)
 	}
 }
 
 func TestDeleteBucket(t *testing.T) {
 	m := NewManager()
 
-	if err := m.CreateBucket("client-1", 10, 0); err != nil {
+	if err := m.CreateBucket("client-1", 10, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -288,7 +289,7 @@ func TestConcurrentConsume(t *testing.T) {
 		workers  = 200
 	)
 
-	if err := m.CreateBucket("client-1", capacity, 0); err != nil {
+	if err := m.CreateBucket("client-1", capacity, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -332,14 +333,14 @@ func TestConcurrentConsume(t *testing.T) {
 	entry.mu.RUnlock()
 
 	if remaining != 0 {
-		t.Errorf("attesi 0 token residui, ottenuti %f", remaining)
+		t.Errorf("attesi 0 token residui, ottenuti %d", remaining)
 	}
 }
 
 func TestConcurrentConsumeAndDelete(t *testing.T) {
 	m := NewManager()
 
-	if err := m.CreateBucket("client-1", 1000, 0); err != nil {
+	if err := m.CreateBucket("client-1", 1000, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 

@@ -14,7 +14,7 @@ import (
 // ConsumeResult contiene il risultato della verifica dei token.
 type ConsumeResult struct {
 	Allowed         bool
-	RemainingTokens float64
+	RemainingTokens int64
 	RetryAfterMs    int64
 }
 
@@ -31,7 +31,7 @@ func (g *Gateway) Handler() http.Handler {
 // TokenConsumer definisce l'operazione richiesta al Manager.
 // L'implementazione concreta utilizzerà il client gRPC.
 type TokenConsumer interface {
-	Consume(ctx context.Context, clientID string, cost float64) (ConsumeResult, error)
+	Consume(ctx context.Context, clientID string, cost int64) (ConsumeResult, error)
 }
 
 // EventPublisher definisce l'operazione necessaria
@@ -63,7 +63,7 @@ func New(tokenConsumer TokenConsumer, publishers ...EventPublisher) *Gateway {
 func (g *Gateway) authorize(
 	w http.ResponseWriter,
 	r *http.Request,
-	cost float64,
+	cost int64,
 ) bool {
 	// Recupera l'identificativo del client.
 	clientID := r.Header.Get("X-Client-ID")

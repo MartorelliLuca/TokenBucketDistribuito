@@ -11,7 +11,7 @@ type Event struct {
 	ClientID  string    `json:"client_id"`
 	EventType string    `json:"event_type"`
 	Endpoint  string    `json:"endpoint"`
-	Cost      float64   `json:"cost"`
+	Cost      int64     `json:"cost"`
 	Timestamp time.Time `json:"timestamp"`
 }
 
