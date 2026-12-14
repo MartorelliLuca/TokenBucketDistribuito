@@ -10,11 +10,23 @@ import (
 var (
 	ErrInvalidCapacity     = errors.New("capacity must be greater than zero")
 	ErrInvalidRefillAmount = errors.New("refill amount cannot be negative")
-	ErrInvalidRefillPeriod = errors.New("refill period must be greater than zero when refill is enabled")
+	ErrInvalidRefillPeriod = errors.New("refill period cannot be negative and must be greater than zero when refill is enabled")
 	ErrInvalidCost         = errors.New("cost must be greater than zero")
+	ErrInvalidState        = errors.New("invalid bucket state")
 )
 
 const maxDuration = time.Duration(1<<63 - 1)
+
+// State rappresenta lo stato persistibile di un bucket.
+// RefillRemainder è una stringa decimale per conservare esattamente il valore del big.Int.
+type State struct {
+	Capacity         int64
+	Tokens           int64
+	RefillAmount     int64
+	RefillPeriod     time.Duration
+	LastRefillUnixNS int64
+	RefillRemainder  string
+}
 
 // Bucket rappresenta un contenitore a secchiello per il controllo del tasso di richieste.
 type Bucket struct {
@@ -28,6 +40,76 @@ type Bucket struct {
 	// Conserva il progresso temporale verso il prossimo token.
 	// È un valore intero espresso in nanosecondi * token.
 	refillRemainder big.Int
+}
+
+// Snapshot restituisce una copia coerente dello stato corrente.
+func (b *Bucket) Snapshot() State {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return State{
+		Capacity:         b.Capacity,
+		Tokens:           b.Tokens,
+		RefillAmount:     b.RefillAmount,
+		RefillPeriod:     b.RefillPeriod,
+		LastRefillUnixNS: b.LastRefill.UnixNano(),
+		RefillRemainder:  b.refillRemainder.String(),
+	}
+}
+
+// NewBucketFromState ricostruisce un bucket a partire
+// da uno stato precedentemente persistito.
+func NewBucketFromState(state State) (*Bucket, error) {
+	if state.Capacity <= 0 {
+		return nil, ErrInvalidState
+	}
+
+	if state.Tokens < 0 || state.Tokens > state.Capacity {
+		return nil, ErrInvalidState
+	}
+
+	if state.RefillAmount < 0 {
+		return nil, ErrInvalidState
+	}
+
+	if state.RefillPeriod < 0 ||
+		(state.RefillAmount > 0 && state.RefillPeriod == 0) {
+		return nil, ErrInvalidState
+	}
+
+	remainder := new(big.Int)
+
+	if _, ok := remainder.SetString(state.RefillRemainder, 10); !ok {
+		return nil, ErrInvalidState
+	}
+
+	if remainder.Sign() < 0 {
+		return nil, ErrInvalidState
+	}
+
+	if state.RefillAmount == 0 {
+		if remainder.Sign() != 0 {
+			return nil, ErrInvalidState
+		}
+	} else {
+		period := big.NewInt(int64(state.RefillPeriod))
+
+		if remainder.Cmp(period) >= 0 {
+			return nil, ErrInvalidState
+		}
+	}
+
+	bucket := &Bucket{
+		Capacity:     state.Capacity,
+		Tokens:       state.Tokens,
+		RefillAmount: state.RefillAmount,
+		RefillPeriod: state.RefillPeriod,
+		LastRefill:   time.Unix(0, state.LastRefillUnixNS),
+	}
+
+	bucket.refillRemainder.Set(remainder)
+
+	return bucket, nil
 }
 
 // Crea un nuovo bucket con la capacità e il tasso di riempimento specificati.
@@ -93,8 +175,7 @@ func (b *Bucket) refill() {
 
 	missing := b.Capacity - b.Tokens
 
-	// Evita conversioni a int64 e overflow se il risultato
-	// del calcolo supera i token mancanti.
+	// Evito conversioni a int64 e overflow se il risultato del calcolo supera i token mancanti.
 	if tokensToAdd.Cmp(big.NewInt(missing)) >= 0 {
 		b.Tokens = b.Capacity
 		b.refillRemainder.SetInt64(0)

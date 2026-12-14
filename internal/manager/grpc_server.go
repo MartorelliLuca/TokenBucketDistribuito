@@ -30,6 +30,7 @@ func (s *GRPCServer) CreateBucket(
 ) (*tokenbucketpb.CreateBucketResponse, error) {
 
 	err := s.manager.CreateBucket(
+		ctx,
 		req.GetClientId(),
 		req.GetCapacity(),
 		req.GetRefillAmount(),
@@ -51,6 +52,7 @@ func (s *GRPCServer) ConsumeTokens(
 ) (*tokenbucketpb.ConsumeResponse, error) {
 
 	allowed, remaining, retryAfter, err := s.manager.Consume(
+		ctx,
 		req.GetClientId(),
 		req.GetCost(),
 	)
@@ -81,6 +83,7 @@ func (s *GRPCServer) UpdateBucket(
 ) (*tokenbucketpb.UpdateBucketResponse, error) {
 
 	err := s.manager.UpdateBucket(
+		ctx,
 		req.GetClientId(),
 		req.GetCapacity(),
 		req.GetRefillAmount(),
@@ -102,7 +105,7 @@ func (s *GRPCServer) DeleteBucket(
 	req *tokenbucketpb.DeleteBucketRequest,
 ) (*tokenbucketpb.DeleteBucketResponse, error) {
 
-	err := s.manager.DeleteBucket(req.GetClientId())
+	err := s.manager.DeleteBucket(ctx, req.GetClientId())
 
 	if err != nil {
 		return nil, toGRPCError(err)

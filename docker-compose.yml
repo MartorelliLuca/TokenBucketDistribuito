@@ -11,6 +11,11 @@ services:
     environment:
       MANAGER_ID: "manager-1"
       MANAGER_PORT: "50051"
+      REDIS_ADDR: redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
     volumes:
       - .:/workspace
       - go-modules:/go/pkg/mod
@@ -28,6 +33,10 @@ services:
     environment:
       MANAGER_ID: "manager-2"
       MANAGER_PORT: "50051"
+      REDIS_ADDR: redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
     volumes:
       - .:/workspace
       - go-modules:/go/pkg/mod
@@ -45,6 +54,10 @@ services:
     environment:
       MANAGER_ID: "manager-3"
       MANAGER_PORT: "50051"
+      REDIS_ADDR: redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
     volumes:
       - .:/workspace
       - go-modules:/go/pkg/mod
@@ -134,8 +147,21 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+  
+  redis:
+    image: redis:7-alpine
+    container_name: token-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
 volumes:
   go-modules:
   go-build-cache:
   rabbitmq-data:
+  redis_data:

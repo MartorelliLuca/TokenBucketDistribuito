@@ -1,14 +1,18 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net"
 	"os"
 	"strings"
+	"time"
 
 	tokenbucketpb "github.com/MartorelliLuca/TokenBucketDistribuito/api/proto"
 	"github.com/MartorelliLuca/TokenBucketDistribuito/internal/manager"
+	redisstore "github.com/MartorelliLuca/TokenBucketDistribuito/internal/redis"
+	goredis "github.com/redis/go-redis/v9"
 	"google.golang.org/grpc"
 )
 
@@ -28,27 +32,55 @@ func main() {
 		log.Fatalf("Invalid configuration: %v", err)
 	}
 
+	redisAddr := strings.TrimSpace(os.Getenv("REDIS_ADDR"))
+	if redisAddr == "" {
+		log.Fatal("REDIS_ADDR is required")
+	}
+
+	// Connessione a Redis.
+	redisClient := goredis.NewClient(&goredis.Options{
+		Addr: redisAddr,
+	})
+
+	defer func() {
+		if err := redisClient.Close(); err != nil {
+			log.Printf("Error closing Redis client: %v", err)
+		}
+	}()
+
+	// Verifichiamo che Redis sia disponibile.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := redisClient.Ping(ctx).Err(); err != nil {
+		log.Fatalf("Manager %s cannot connect to Redis: %v", managerID, err)
+	}
+
+	// Creiamo lo storage Redis e il Manager.
+	store := redisstore.NewStore(redisClient)
+	tokenManager := manager.NewManager(store)
+
 	address := net.JoinHostPort("", managerPort)
 
-	// Apriamo una porta TCP sulla quale il server riceverà le richieste.
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		log.Fatalf("Manager %s failed to listen: %v", managerID, err)
 	}
-
-	// Creiamo il Manager che gestirà i bucket dei client.
-	tokenManager := manager.NewManager()
+	defer listener.Close()
 
 	// Creiamo il server gRPC associandolo al Manager.
 	grpcServer := grpc.NewServer()
 
-	// Registriamo il servizio gRPC.
 	server := manager.NewGRPCServer(tokenManager)
 	tokenbucketpb.RegisterTokenBucketServiceServer(grpcServer, server)
 
-	log.Printf("Token Bucket Manager %s listening on port %s", managerID, managerPort)
+	log.Printf(
+		"Token Bucket Manager %s listening on port %s (Redis: %s)",
+		managerID,
+		managerPort,
+		redisAddr,
+	)
 
-	// Avviamo il server: rimarrà in ascolto delle richieste.
 	if err := grpcServer.Serve(listener); err != nil {
 		log.Fatalf("Manager %s failed to serve: %v", managerID, err)
 	}
