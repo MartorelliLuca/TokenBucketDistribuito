@@ -2,6 +2,7 @@ package circuitbreaker
 
 import (
 	"errors"
+	"log"
 	"sync"
 	"time"
 )
@@ -60,6 +61,13 @@ func (cb *CircuitBreaker) Allow() (*Permit, error) {
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
 
+	log.Printf(
+		"[CB] Allow called: state=%v failures=%d generation=%d",
+		cb.state,
+		cb.failureCount,
+		cb.generation,
+	)
+
 	switch cb.state {
 	case Closed:
 		return &Permit{
@@ -68,6 +76,7 @@ func (cb *CircuitBreaker) Allow() (*Permit, error) {
 
 	case Open:
 		if time.Since(cb.openedAt) < cb.openTimeout {
+			log.Printf("[CB] Circuit is OPEN: rejecting request")
 			return nil, ErrCircuitOpen
 		}
 
@@ -80,6 +89,7 @@ func (cb *CircuitBreaker) Allow() (*Permit, error) {
 		}, nil
 
 	case HalfOpen:
+		log.Printf("[CB] Circuit is HALF-OPEN: probe already in flight")
 		return nil, ErrCircuitOpen
 
 	default:
@@ -95,6 +105,14 @@ func (cb *CircuitBreaker) OnSuccess(permit *Permit) {
 
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
+
+	log.Printf(
+		"[CB] OnSuccess: state=%v failures=%d probe=%v generation=%d",
+		cb.state,
+		cb.failureCount,
+		permit.probe,
+		cb.generation,
+	)
 
 	// Ignora risultati appartenenti a un ciclo precedente.
 	if permit.generation != cb.generation {
@@ -127,6 +145,15 @@ func (cb *CircuitBreaker) OnFailure(permit *Permit) {
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
 
+	log.Printf(
+		"[CB] OnFailure: state=%v failures=%d threshold=%d probe=%v generation=%d",
+		cb.state,
+		cb.failureCount,
+		cb.failureThreshold,
+		permit.probe,
+		cb.generation,
+	)
+
 	// Ignora risultati appartenenti a un ciclo precedente.
 	if permit.generation != cb.generation {
 		return
@@ -145,12 +172,23 @@ func (cb *CircuitBreaker) OnFailure(permit *Permit) {
 
 	cb.failureCount++
 
+	log.Printf(
+		"[CB] Failure registered: failures=%d threshold=%d",
+		cb.failureCount,
+		cb.failureThreshold,
+	)
+
 	if cb.failureCount >= cb.failureThreshold {
 		cb.open()
 	}
 }
 
 func (cb *CircuitBreaker) open() {
+	log.Printf(
+		"[CB] OPENING circuit: failures=%d threshold=%d",
+		cb.failureCount,
+		cb.failureThreshold,
+	)
 	cb.state = Open
 	cb.openedAt = time.Now()
 	cb.probeInFlight = false

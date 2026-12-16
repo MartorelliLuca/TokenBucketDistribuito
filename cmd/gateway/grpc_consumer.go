@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"time"
 
 	tokenbucketpb "github.com/MartorelliLuca/TokenBucketDistribuito/api/proto"
@@ -153,9 +154,21 @@ func (c *ClusterTokenConsumer) Consume(
 		)
 	}
 
+	log.Printf(
+		"[CB] Selected manager=%s client=%s",
+		manager.ID,
+		clientID,
+	)
+
 	// Richiede il permesso al Circuit Breaker
 	permit, err := breaker.Allow()
 	if err != nil {
+		log.Printf(
+			"[CB] Request blocked: manager=%s client=%s error=%v",
+			manager.ID,
+			clientID,
+			err,
+		)
 		return gateway.ConsumeResult{}, fmt.Errorf(
 			"manager %s: %w",
 			manager.ID,
@@ -172,12 +185,25 @@ func (c *ClusterTokenConsumer) Consume(
 
 	// Gestisce il risultato della chiamata
 	if err != nil {
+		log.Printf(
+			"[CB] RPC failed: manager=%s client=%s error=%v",
+			manager.ID,
+			clientID,
+			err,
+		)
 		handleCircuitBreakerError(breaker, permit, err)
 
 		return gateway.ConsumeResult{}, fmt.Errorf(
 			"manager %s: %w",
 			manager.ID,
 			err,
+		)
+	} else {
+		log.Printf(
+			"[CB] RPC succeeded: manager=%s client=%s allowed=%v",
+			manager.ID,
+			clientID,
+			result.Allowed,
 		)
 	}
 

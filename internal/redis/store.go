@@ -193,16 +193,20 @@ func (s *Store) Consume(
 
 	for attempt := 0; attempt < maxRetries; attempt++ {
 		err := s.client.Watch(ctx, func(tx *goredis.Tx) error {
+
+			// 1. Legge lo stato da Redis
 			state, err := readState(ctx, tx, key)
 			if err != nil {
 				return err
 			}
 
+			// 2. Ricostruisce il Bucket
 			bucket, err := tokenbucket.NewBucketFromState(state)
 			if err != nil {
 				return err
 			}
 
+			// 3. Calcola refill e consumo
 			allowed, remaining, retryAfter, err = bucket.Consume(cost)
 			if err != nil {
 				return err

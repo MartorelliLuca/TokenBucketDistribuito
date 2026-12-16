@@ -6,8 +6,6 @@ import (
 	"time"
 )
 
-//TODO: da risistemare
-
 // Testa la creazione di un nuovo bucket con parametri validi.
 
 func TestUpdateCapacity(t *testing.T) {
@@ -20,9 +18,6 @@ func TestUpdateCapacity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
 	}
-
-	bucket.mu.Lock()
-	defer bucket.mu.Unlock()
 
 	if bucket.Capacity != 5 {
 		t.Errorf("attesa capacità 5, ottenuta %d", bucket.Capacity)
@@ -39,9 +34,6 @@ func TestUpdateRefillRate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
 	}
-
-	bucket.mu.Lock()
-	defer bucket.mu.Unlock()
 
 	if bucket.RefillAmount != 5 {
 		t.Errorf("atteso refill amount 5, ottenuto %d", bucket.RefillAmount)
@@ -71,9 +63,6 @@ func TestUpdateCapacityClampsTokens(t *testing.T) {
 		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
 	}
 
-	bucket.mu.Lock()
-	defer bucket.mu.Unlock()
-
 	if bucket.Tokens != 5 {
 		t.Errorf("attesi 5 token dopo il ridimensionamento, ottenuti %d", bucket.Tokens)
 	}
@@ -95,9 +84,6 @@ func TestUpdatePreservesTokensWhenBelowCapacity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update() ha restituito un errore inatteso: %v", err)
 	}
-
-	bucket.mu.Lock()
-	defer bucket.mu.Unlock()
 
 	if bucket.Tokens != 6 {
 		t.Errorf("attesi 6 token residui, ottenuti %d", bucket.Tokens)

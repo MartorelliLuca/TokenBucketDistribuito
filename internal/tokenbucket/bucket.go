@@ -3,7 +3,6 @@ package tokenbucket
 import (
 	"errors"
 	"math/big"
-	"sync"
 	"time"
 )
 
@@ -30,9 +29,8 @@ type State struct {
 
 // Bucket rappresenta un contenitore a secchiello per il controllo del tasso di richieste.
 type Bucket struct {
-	mu           sync.Mutex // Mutex per garantire l'accesso concorrente sicuro al bucket.
-	Capacity     int64      // Capacità massima del bucket.
-	Tokens       int64      // Numero di token attualmente presenti nel bucket.
+	Capacity     int64 // Capacità massima del bucket.
+	Tokens       int64 // Numero di token attualmente presenti nel bucket.
 	RefillAmount int64
 	RefillPeriod time.Duration
 	LastRefill   time.Time // L'ultima volta in cui il bucket è stato riempito.
@@ -44,8 +42,6 @@ type Bucket struct {
 
 // Snapshot restituisce una copia coerente dello stato corrente.
 func (b *Bucket) Snapshot() State {
-	b.mu.Lock()
-	defer b.mu.Unlock()
 
 	return State{
 		Capacity:         b.Capacity,
@@ -202,9 +198,6 @@ func (b *Bucket) Update(capacity int64, refillAmount int64, refillPeriod time.Du
 		return ErrInvalidRefillPeriod
 	}
 
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
 	// Prima aggiorniamo il bucket usando i vecchi parametri.
 	b.refill()
 
@@ -235,9 +228,6 @@ func (b *Bucket) Consume(
 	if cost <= 0 {
 		return false, 0, 0, ErrInvalidCost
 	}
-
-	b.mu.Lock()
-	defer b.mu.Unlock()
 
 	b.refill()
 
