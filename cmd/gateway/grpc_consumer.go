@@ -17,6 +17,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+/* TODO: COMMENTA VARI FILE PER LOGICA APPLICATIVA CHIESTA IN FILE DI CONSEGNA.*/
+
 const managerRPCTimeout = 2 * time.Second
 
 type grpcTokenConsumer struct {

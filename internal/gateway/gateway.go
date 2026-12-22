@@ -73,8 +73,19 @@ func (g *Gateway) authorize(
 		return false
 	}
 
+	// Misura il tempo necessario per completare l'autorizzazione.
+	authorizationStart := time.Now()
+
 	// Contatta il Manager per consumare i token.
 	result, err := g.tokenConsumer.Consume(r.Context(), clientID, cost)
+
+	authorizationLatency := time.Since(authorizationStart)
+
+	// Comunica al client la durata dell'operazione.
+	w.Header().Set(
+		"X-Authorization-Latency-Ns",
+		strconv.FormatInt(int64(authorizationLatency), 10),
+	)
 
 	if err != nil {
 		log.Printf("Error contacting Token Bucket Manager: %v", err)
