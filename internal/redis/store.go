@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strconv"
 	"time"
 
@@ -147,16 +148,29 @@ func writeState(
 // Create crea un nuovo bucket.
 // WATCH impedisce che due Manager creino contemporaneamente
 // lo stesso bucket sovrascrivendosi.
+
 func (s *Store) Create(
 	ctx context.Context,
 	clientID string,
 	state tokenbucket.State,
 ) error {
 	key := bucketKey(clientID)
+	totalStart := time.Now()
+
+	log.Printf("[REDIS CREATE] client=%s starting", clientID)
 
 	for attempt := 0; attempt < maxRetries; attempt++ {
+		attemptStart := time.Now()
+
+		var existsDuration time.Duration
+		var writeDuration time.Duration
+
 		err := s.client.Watch(ctx, func(tx *goredis.Tx) error {
+			existsStart := time.Now()
+
 			exists, err := tx.Exists(ctx, key).Result()
+			existsDuration = time.Since(existsStart)
+
 			if err != nil {
 				return err
 			}
@@ -165,19 +179,56 @@ func (s *Store) Create(
 				return manager.ErrBucketExists
 			}
 
+			writeStart := time.Now()
+
 			_, err = tx.TxPipelined(ctx, func(pipe goredis.Pipeliner) error {
 				pipe.HSet(ctx, key, stateToMap(state))
 				return nil
 			})
 
+			writeDuration = time.Since(writeStart)
 			return err
 		}, key)
 
+		attemptDuration := time.Since(attemptStart)
+
 		if errors.Is(err, goredis.TxFailedErr) {
+			log.Printf(
+				"[REDIS CREATE] client=%s attempt=%d conflict duration=%s",
+				clientID,
+				attempt+1,
+				attemptDuration,
+			)
 			continue
 		}
 
-		return err
+		totalDuration := time.Since(totalStart)
+
+		if err != nil {
+			log.Printf(
+				"[REDIS CREATE] client=%s attempt=%d error=%v exists=%s write=%s attempt_duration=%s total=%s",
+				clientID,
+				attempt+1,
+				err,
+				existsDuration,
+				writeDuration,
+				attemptDuration,
+				totalDuration,
+			)
+			return err
+		}
+
+		log.Printf(
+			"[REDIS CREATE] client=%s attempt=%d success exists=%s write=%s attempt_duration=%s total=%s",
+			clientID,
+			attempt+1,
+			existsDuration,
+			writeDuration,
+			attemptDuration,
+			totalDuration,
+		)
+
+		return nil
 	}
 
 	return ErrTooManyConflicts
